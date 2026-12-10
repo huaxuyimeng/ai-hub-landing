@@ -1,6 +1,6 @@
 /* ============================================================
    AIHub 落地站 · 代码审查 / AI 参与度 在线体验（纯前端，零依赖）
-   口径对齐 AIHub 主仓 smell/audit 的「可解释分层」，做演示级精简：
+   口径对齐 AIHub 主仓 smell/audit 的「可解释分层」，公开体验为精简规则集：
    - AI 参与度：T1~T5 信号加权 → 0~100 疑似度 + 四档
    - 多维检测：安全 / 越权 / 边界 / 架构 四类规则命中示意
    正式引擎在主应用 /audit（确定性六轮 + 可选 LLM 复核）。
@@ -142,7 +142,7 @@
     tierEl.dataset.tone = smell.tier.tone;
     metaEl.textContent =
       result.lines + " 行 · " + result.chars + " 字符 · 证据强度 R=" + smell.R +
-      " · 多维发现 " + audit.total + " 条（演示规则集）";
+      " · 多维发现 " + audit.total + " 条（公开体验规则集）";
 
     dimsEl.innerHTML = smell.dimensions
       .map(function (d) {
