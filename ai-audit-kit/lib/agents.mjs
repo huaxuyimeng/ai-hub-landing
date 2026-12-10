@@ -6,7 +6,7 @@
  * H3 安全官    · 深度范围：可利用 sink、攻击路径（禁止空头 CSP/占位恐吓）
  * H4 评分官    · 深度范围：汇总 findings → 公式锁分 + 评语
  */
-import { resolveLlm } from './secrets.mjs'
+import { resolveLlm, resolveLlmFallbacks, isQuotaOrAuthError, friendlyQuotaMessage } from './secrets.mjs'
 import { createToolContext, toolsForAgent, executeTool } from './tools.mjs'
 
 const AGENTS = {
@@ -44,30 +44,130 @@ async function sleep(ms) {
   await new Promise((r) => setTimeout(r, ms))
 }
 
-async function chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, attempt = 1) {
-  const res = await fetch(apiUrl, {
+async function chatWithToolsOnce(llm, { messages, tools }, attempt = 1) {
+  const payload = {
+    model: llm.model,
+    temperature: 0.15,
+    messages,
+    max_tokens: tools ? undefined : 8,
+  }
+  if (tools) {
+    payload.tools = tools
+    payload.tool_choice = 'auto'
+    delete payload.max_tokens
+  }
+  const res = await fetch(llm.apiUrl, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${llm.apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model,
-      temperature: 0.15,
-      messages,
-      tools,
-      tool_choice: 'auto',
-    }),
+    body: JSON.stringify(payload),
   })
   if (!res.ok) {
     const t = await res.text().catch(() => '')
-    if (attempt < 3 && (res.status === 429 || res.status >= 500)) {
+    const err = new Error(`HTTP ${res.status}`)
+    err.status = res.status
+    err.body = t
+    err.quota = isQuotaOrAuthError(res.status, t)
+    if (!err.quota && attempt < 3 && res.status >= 500) {
       await sleep(700 * attempt)
-      return chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, attempt + 1)
+      return chatWithToolsOnce(llm, { messages, tools }, attempt + 1)
     }
-    throw new Error(`审查引擎暂时不可用（${res.status}）`)
+    throw err
   }
   return res.json()
+}
+
+/** 主通道失败自动试备用；全挂则抛 quota 错误供确定性降级 */
+async function chatWithTools({ llm, fallbacks, messages, tools }) {
+  const chain = [llm, ...(fallbacks || [])].filter(Boolean)
+  let last = null
+  for (let i = 0; i < chain.length; i++) {
+    try {
+      return await chatWithToolsOnce(chain[i], { messages, tools })
+    } catch (e) {
+      last = e
+      if (e.quota) continue
+      if (i < chain.length - 1) continue
+      throw e
+    }
+  }
+  const e = new Error(friendlyQuotaMessage(last?.body || ''))
+  e.quota = true
+  e.body = last?.body || ''
+  throw e
+}
+
+function runDeterministicAgent(agent, ctx, onEvent) {
+  emit(onEvent, 'thought', {
+    harness: agent.id,
+    text: '主通道不可用，改用确定性工具链取证（不改规则口径）。',
+  })
+  emit(onEvent, 'tool_call', { harness: agent.id, tool: 'get_file_stats', args: {} })
+  const stats = executeTool(ctx, 'get_file_stats', {})
+  emit(onEvent, 'tool_result', {
+    harness: agent.id,
+    tool: 'get_file_stats',
+    resultPreview: JSON.stringify(stats),
+  })
+
+  if (agent.id === 'smell') {
+    emit(onEvent, 'tool_call', { harness: agent.id, tool: 'scan_smell_rules', args: {} })
+    const s = executeTool(ctx, 'scan_smell_rules', {})
+    emit(onEvent, 'tool_result', {
+      harness: agent.id,
+      tool: 'scan_smell_rules',
+      resultPreview: JSON.stringify({ score: s.score, tier: s.tierLabel, hits: (s.hits || []).length }),
+    })
+    emit(onEvent, 'tool_call', { harness: agent.id, tool: 'analyze_structure_fingerprint', args: {} })
+    const fp = executeTool(ctx, 'analyze_structure_fingerprint', {})
+    emit(onEvent, 'tool_result', {
+      harness: agent.id,
+      tool: 'analyze_structure_fingerprint',
+      resultPreview: JSON.stringify(fp).slice(0, 400),
+    })
+    return {
+      summary: `确定性鉴定：疑似度 ${s.score}`,
+      score: s.score,
+      tierLabel: s.tierLabel,
+      reasoning: '本轮走规则引擎 + 结构指纹，分数可复现。',
+      findings: s.hits,
+      dimensions: s.dimensions,
+      R: s.R,
+    }
+  }
+
+  if (agent.id === 'regression' || agent.id === 'security') {
+    const sinksFirst = agent.id === 'security'
+    if (sinksFirst) {
+      emit(onEvent, 'tool_call', { harness: agent.id, tool: 'list_dangerous_sinks', args: {} })
+      const sinks = executeTool(ctx, 'list_dangerous_sinks', {})
+      emit(onEvent, 'tool_result', {
+        harness: agent.id,
+        tool: 'list_dangerous_sinks',
+        resultPreview: JSON.stringify(sinks).slice(0, 500),
+      })
+    }
+    const cat = agent.id === 'regression' ? 'regression' : 'security'
+    emit(onEvent, 'tool_call', { harness: agent.id, tool: 'scan_audit_rules', args: { category: cat } })
+    const scanned = executeTool(ctx, 'scan_audit_rules', { category: cat })
+    emit(onEvent, 'tool_result', {
+      harness: agent.id,
+      tool: 'scan_audit_rules',
+      resultPreview: JSON.stringify({ findings: (scanned.findings || []).length }),
+    })
+    const findings = scanned.findings || []
+    return {
+      summary: findings.length ? `规则取证 ${findings.length} 条` : '未发现硬证据',
+      riskLevel: findings.some((f) => f.sev === 'P0') ? 'critical' : findings.length ? 'medium' : 'low',
+      findings,
+      reasoning: '本轮走确定性规则取证。',
+      attackSurface: sinksFirst ? '基于危险 sink 预扫描' : '',
+    }
+  }
+
+  return { summary: '确定性评分占位', quality: 0, grade: 'F', narrative: '', priorities: [], dims: {} }
 }
 
 function safeJsonParse(s, fallback) {
@@ -88,9 +188,11 @@ function emit(onEvent, type, payload) {
 async function runAgent(agentKey, ctx, opts = {}) {
   const agent = AGENTS[agentKey]
   const llm = opts.llm || resolveLlm(opts)
+  const fallbacks = opts.fallbacks || []
   const onEvent = opts.onEvent
   const tools = toolsForAgent(agent.id)
   const maxRounds = opts.maxRounds || 5
+  const forceDeterministic = !!opts.forceDeterministic
 
   emit(onEvent, 'agent_start', {
     harness: agent.id,
@@ -100,6 +202,14 @@ async function runAgent(agentKey, ctx, opts = {}) {
     harness: agent.id,
     text: `开始深度研究：${agent.mission.slice(0, 80)}… 先规划工具调用。`,
   })
+
+  if (forceDeterministic) {
+    const final = runDeterministicAgent(agent, ctx, onEvent)
+    const result = normalizeAgentResult(agent, final, ctx)
+    result.llm = { ...(result.llm || {}), enabled: false, mode: 'deterministic' }
+    emit(onEvent, 'agent_done', { harness: agent.id, summary: result.summaryText, stats: result.stats })
+    return { agent, result, usage: { input: 0, output: 0 } }
+  }
 
   const messages = [
     {
@@ -131,14 +241,22 @@ async function runAgent(agentKey, ctx, opts = {}) {
       text: `第 ${round}/${maxRounds} 轮推理：向模型请求下一步（工具或最终结论）。`,
     })
 
-    const json = await chatWithTools({
-      apiUrl: llm.apiUrl,
-      apiKey: llm.apiKey,
-      model: llm.model,
-      label: llm.label,
-      messages,
-      tools,
-    })
+    let json
+    try {
+      json = await chatWithTools({
+        llm,
+        fallbacks,
+        messages,
+        tools,
+      })
+    } catch (e) {
+      emit(onEvent, 'thought', {
+        harness: agent.id,
+        text: e.quota ? e.message : '推理通道异常，切换确定性工具链。',
+      })
+      final = runDeterministicAgent(agent, ctx, onEvent)
+      break
+    }
     usage.input += json.usage?.prompt_tokens || 0
     usage.output += json.usage?.completion_tokens || 0
     const msg = json.choices?.[0]?.message || {}
@@ -322,15 +440,64 @@ function normalizeAgentResult(agent, final, ctx) {
 export async function runAgentOrchestra(code, opts = {}) {
   const ctx = createToolContext(code, opts.filename || 'snippet.ts')
   const onEvent = opts.onEvent
-  const llm = resolveLlm(opts)
-  const shared = { llm, onEvent }
+  const chain = resolveLlmFallbacks(opts)
+  const llm = chain[0]
+  const fallbacks = chain.slice(1)
+
+  // 启动前探测通道；额度/余额不足则整场确定性串行，避免每个 Agent 空转重试
+  let forceDeterministic = !!opts.forceDeterministic
+  if (!forceDeterministic) {
+    try {
+      await chatWithToolsOnce(llm, {
+        messages: [
+          { role: 'system', content: '只回复 ok' },
+          { role: 'user', content: 'ping' },
+        ],
+        tools: undefined,
+      })
+    } catch (e) {
+      let recovered = false
+      if (e.quota || e.status >= 400) {
+        for (const alt of fallbacks) {
+          try {
+            await chatWithToolsOnce(alt, {
+              messages: [
+                { role: 'system', content: '只回复 ok' },
+                { role: 'user', content: 'ping' },
+              ],
+              tools: undefined,
+            })
+            chain[0] = alt
+            recovered = true
+            emit(onEvent, 'status', { message: '主通道繁忙，已切换备用通道' })
+            break
+          } catch {
+            /* try next */
+          }
+        }
+      }
+      if (!recovered) {
+        forceDeterministic = true
+        emit(onEvent, 'status', {
+          message: friendlyQuotaMessage(e.body || e.message || ''),
+        })
+      }
+    }
+  }
+
+  const shared = {
+    llm: chain[0],
+    fallbacks: forceDeterministic ? [] : fallbacks.filter((x) => x.apiUrl !== chain[0].apiUrl),
+    onEvent,
+    forceDeterministic,
+  }
 
   emit(onEvent, 'orchestra_start', {
     filename: ctx.filename,
     lines: ctx.lines.length,
     chars: ctx.code.length,
     engine: 'AIHub Agent Orchestra',
-    mode: 'sequential',
+    mode: forceDeterministic ? 'sequential-deterministic' : 'sequential',
   })
 
   emit(onEvent, 'status', { message: '① 回归哨兵启动…' })
@@ -343,7 +510,6 @@ export async function runAgentOrchestra(code, opts = {}) {
   const security = await runAgent('security', ctx, shared)
 
   emit(onEvent, 'status', { message: '③ 完成 · ④ 评分官汇总…' })
-  // 给评分官注入前序 findings
   emit(onEvent, 'thought', {
     harness: 'score',
     text: '汇总回归/安全发现与 AI 疑似度，准备调用 compute_quality_score。',
@@ -354,8 +520,6 @@ export async function runAgentOrchestra(code, opts = {}) {
     smellScore: smell.result.score,
   })
 
-  // 评分官仍跑 Agent，但把预计算结果塞进 user 提示：通过临时改 runAgent 不太方便
-  // 简化：直接构造 score 结果，再让短 LLM 写评语
   emit(onEvent, 'agent_start', {
     harness: 'score',
     role: {
@@ -376,45 +540,47 @@ export async function runAgentOrchestra(code, opts = {}) {
     resultPreview: JSON.stringify(preScore),
   })
 
-  let narrative = ''
-  let priorities = []
-  try {
-    const body = {
-      model: llm.model,
-      temperature: 0.2,
-      messages: [
-        {
-          role: 'system',
-          content:
-            '你是评分官。分数已由工具算死。只输出 JSON：{"narrative":"150字点评扣分来源","priorities":["..."]}。禁止说满分优秀如果 quality<90。不要 Markdown。',
+  let narrative = `质量分 ${preScore.quality}（${preScore.grade}）：缺陷扣 ${preScore.defectPenalty}，AI 痕迹扣 ${preScore.aiPenalty}。`
+  let priorities = mergedFindings.slice(0, 3).map((f) => `优先处理：[${f.sev}] ${f.title}`)
+  if (!forceDeterministic) {
+    try {
+      const body = {
+        model: shared.llm.model,
+        temperature: 0.2,
+        messages: [
+          {
+            role: 'system',
+            content:
+              '你是评分官。分数已由工具算死。只输出 JSON：{"narrative":"150字点评扣分来源","priorities":["..."]}。禁止说满分优秀如果 quality<90。不要 Markdown。',
+          },
+          {
+            role: 'user',
+            content: `quality=${preScore.quality} grade=${preScore.grade} defectPenalty=${preScore.defectPenalty} aiPenalty=${preScore.aiPenalty} smell=${smell.result.score} findings=${mergedFindings.length}\n主要发现：${mergedFindings
+              .slice(0, 8)
+              .map((f) => `[${f.sev}] ${f.title}`)
+              .join('；')}`,
+          },
+        ],
+      }
+      if (shared.llm.provider === 'deepseek') body.response_format = { type: 'json_object' }
+      const res = await fetch(shared.llm.apiUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${shared.llm.apiKey}`,
+          'Content-Type': 'application/json',
         },
-        {
-          role: 'user',
-          content: `quality=${preScore.quality} grade=${preScore.grade} defectPenalty=${preScore.defectPenalty} aiPenalty=${preScore.aiPenalty} smell=${smell.result.score} findings=${mergedFindings.length}\n主要发现：${mergedFindings
-            .slice(0, 8)
-            .map((f) => `[${f.sev}] ${f.title}`)
-            .join('；')}`,
-        },
-      ],
+        body: JSON.stringify(body),
+      })
+      if (res.ok) {
+        const j = await res.json()
+        const content = j.choices?.[0]?.message?.content || '{}'
+        const parsed = safeJsonParse(String(content).replace(/^```json\s*|\s*```$/g, ''), {})
+        if (parsed.narrative) narrative = parsed.narrative
+        if (parsed.priorities?.length) priorities = parsed.priorities
+      }
+    } catch {
+      /* keep deterministic narrative */
     }
-    if (llm.provider === 'deepseek') body.response_format = { type: 'json_object' }
-    const res = await fetch(llm.apiUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${llm.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    })
-    if (res.ok) {
-      const j = await res.json()
-      const content = j.choices?.[0]?.message?.content || '{}'
-      const parsed = safeJsonParse(String(content).replace(/^```json\s*|\s*```$/g, ''), {})
-      narrative = parsed.narrative || ''
-      priorities = parsed.priorities || []
-    }
-  } catch {
-    narrative = '评分评语生成失败，分数仍以工具结果为准。'
   }
 
   const score = {
@@ -447,7 +613,7 @@ export async function runAgentOrchestra(code, opts = {}) {
       ruleVersion: ctx.rulesVersion,
       lines: ctx.lines.length,
       chars: ctx.code.length,
-      mode: 'four-agent+tools+sse',
+      mode: forceDeterministic ? 'sequential-deterministic' : 'sequential-agent+sse',
       engine: 'AIHub Agent Orchestra',
     },
     harnesses: {

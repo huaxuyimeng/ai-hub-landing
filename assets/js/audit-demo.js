@@ -333,7 +333,8 @@
 
   function handleSseEvent(eventName, data) {
     if (eventName === "status") {
-      setStatus(data.message || "运行中…", "busy");
+      var sm = data.message || "运行中…";
+      setStatus(sm, /繁忙|确定性|额度/.test(sm) ? "warn" : "busy");
       return;
     }
     if (eventName === "orchestra_start") {

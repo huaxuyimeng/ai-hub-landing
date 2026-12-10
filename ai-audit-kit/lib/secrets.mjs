@@ -62,3 +62,27 @@ export function resolveLlm(opts = {}) {
     label: '智谱 GLM Coding Plan',
   }
 }
+
+/** 主通道 + 备用通道（对外不暴露供应商名） */
+export function resolveLlmFallbacks(opts = {}) {
+  const primary = resolveLlm(opts)
+  const secondary =
+    primary.provider === 'deepseek'
+      ? resolveLlm({ ...opts, provider: 'glm-coding', model: 'glm-5.3-flash', apiKey: undefined })
+      : resolveLlm({ ...opts, provider: 'deepseek', model: 'deepseek-chat', apiKey: undefined })
+  const chain = [primary]
+  if (secondary.apiKey && secondary.apiUrl !== primary.apiUrl) chain.push(secondary)
+  return chain
+}
+
+export function isQuotaOrAuthError(status, bodyText = '') {
+  const t = String(bodyText || '')
+  if (status === 429 || status === 402 || status === 401 || status === 403) return true
+  return /使用上限|限额|Insufficient Balance|insufficient_balance|quota|rate.?limit|余额不足|1308/i.test(t)
+}
+
+export function friendlyQuotaMessage(bodyText = '') {
+  const m = String(bodyText).match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/)
+  if (m) return `主通道额度繁忙，约 ${m[1]} 后恢复；本轮已切确定性工具链`
+  return '主通道额度繁忙，本轮已切确定性工具链（规则 + 本地工具，串行四 Agent）'
+}
