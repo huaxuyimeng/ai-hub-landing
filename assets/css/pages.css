@@ -952,3 +952,164 @@
     color: #16161F !important;
   }
 }
+
+/* ============================================================
+   代码审查 / AI 参与度 · 在线试玩与嵌入
+   ============================================================ */
+.audit-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.audit-demo__panel {
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 12px 40px rgba(22, 22, 31, 0.06);
+}
+.audit-demo__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.audit-demo__input {
+  width: 100%;
+  min-height: 280px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-sink);
+  color: var(--ink-1);
+}
+.audit-demo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  align-items: center;
+}
+.audit-scorecard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.audit-scorecard__num {
+  font-size: 3rem;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink-1);
+}
+.audit-scorecard__num[data-tone="ok"] { color: #047857; }
+.audit-scorecard__num[data-tone="warn"] { color: #B45309; }
+.audit-scorecard__num[data-tone="hot"] { color: #C2410C; }
+.audit-scorecard__num[data-tone="danger"] { color: #BE123C; }
+.audit-scorecard__tier {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  background: var(--surface-sink);
+  color: var(--ink-2);
+}
+.audit-scorecard__tier[data-tone="ok"] { background: rgba(4,120,87,.1); color: #047857; }
+.audit-scorecard__tier[data-tone="warn"] { background: rgba(180,83,9,.12); color: #B45309; }
+.audit-scorecard__tier[data-tone="hot"] { background: rgba(194,65,12,.12); color: #C2410C; }
+.audit-scorecard__tier[data-tone="danger"] { background: rgba(190,18,60,.12); color: #BE123C; }
+.audit-dims { display: grid; gap: 0.65rem; margin-bottom: 1rem; }
+.audit-dim__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  margin-bottom: 0.25rem;
+}
+.audit-dim__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-sink);
+  overflow: hidden;
+}
+.audit-dim__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #BE123C, #C2410C 45%, #B45309);
+}
+.audit-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+.audit-cat {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background: var(--surface-sink);
+  font-size: 0.78rem;
+}
+.audit-cat em { font-style: normal; color: var(--ink-3); }
+.audit-cat strong { color: var(--ink-1); }
+.audit-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+}
+.audit-hits .pill {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--surface-sink);
+  font-size: 0.72rem;
+  font-weight: 650;
+  margin-right: 0.25rem;
+}
+.audit-hits .pill--p0 { background: rgba(190,18,60,.14); color: #BE123C; }
+.audit-hits .pill--p1 { background: rgba(194,65,12,.14); color: #C2410C; }
+.audit-hits .pill--p2 { background: rgba(180,83,9,.14); color: #B45309; }
+.audit-hits .muted { color: var(--ink-4); }
+.audit-embed {
+  background: var(--surface-sink);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.audit-iframe-wrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  min-height: 520px;
+}
+.audit-iframe-wrap iframe {
+  width: 100%;
+  height: 560px;
+  border: 0;
+  display: block;
+}
+@media (max-width: 900px) {
+  .audit-demo { grid-template-columns: 1fr; }
+  .audit-demo__input { min-height: 220px; }
+}

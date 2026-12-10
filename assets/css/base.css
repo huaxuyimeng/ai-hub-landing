@@ -4,6 +4,18 @@
    只放「与具体组件无关」的东西。所有颜色、间距、圆角一律引用 tokens.css。
    ============================================================ */
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------- Reset ---------- */
 *,
 *::before,

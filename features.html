@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -18,11 +18,11 @@
   <meta property="og:image:alt" content="AIHub · AI 行业情报，一个工作台全部搞定" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23BE123C'/%3E%3Ctext x='14' y='19' text-anchor='middle' font-family='Arial' font-size='13' font-weight='700' fill='white'%3EAI%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20260913c" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20260913c" />
-  <link rel="stylesheet" href="assets/css/aurora.css?v=20260913c" />
-  <link rel="stylesheet" href="assets/css/components.css?v=20260913c" />
-  <link rel="stylesheet" href="assets/css/pages.css?v=20260913c" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261210a" />
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -40,6 +40,7 @@
       <nav class="nav__links" aria-label="主导航">
         <a class="nav__link" href="index.html">首页</a>
         <a class="nav__link" href="features.html" aria-current="page">功能</a>
+        <a class="nav__link" href="audit.html">代码审查</a>
         <a class="nav__link" href="briefing.html">每日早报</a>
         <a class="nav__link" href="screenshots.html">截图</a>
         <a class="nav__link" href="architecture.html">架构</a>
@@ -48,7 +49,7 @@
         <a class="nav__link" href="faq.html">常见问题</a>
       </nav>
       <div class="nav__actions">
-        <a class="btn btn--primary btn--sm" href="screenshots.html">看真实截图</a>
+        <a class="btn btn--primary btn--sm" href="audit.html#demo">在线试玩审查</a>
       </div>
       <button class="nav__toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="nav-drawer">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -58,6 +59,7 @@
       <nav aria-label="移动端导航">
         <a class="nav__link" href="index.html">首页</a>
         <a class="nav__link" href="features.html" aria-current="page">功能</a>
+        <a class="nav__link" href="audit.html">代码审查</a>
         <a class="nav__link" href="briefing.html">每日早报</a>
         <a class="nav__link" href="screenshots.html">截图</a>
         <a class="nav__link" href="architecture.html">架构</a>
@@ -66,7 +68,7 @@
         <a class="nav__link" href="faq.html">常见问题</a>
       </nav>
       <div class="nav__drawer-actions">
-        <a class="btn btn--primary btn--block" href="screenshots.html">看真实截图</a>
+        <a class="btn btn--primary btn--block" href="audit.html#demo">在线试玩审查</a>
       </div>
     </div>
   </header>
@@ -78,29 +80,72 @@
       <div class="container hero__inner">
         <div class="hero__copy">
           <span class="tag">功能详解</span>
-          <h1 class="hero__title">四个模块，一台机器。</h1>
-          <p class="hero__lead">每个模块都是完整的子产品，又能彼此协同。以下截图全部来自真实运行环境。</p>
+          <h1 class="hero__title">审查先行，情报同行。</h1>
+          <p class="hero__lead">主推代码审查与 AI 参与度；新闻 / 排行 / 追踪 / 早报仍是完整子产品。截图来自真实运行环境。</p>
           <div class="hero__cta">
-            <a class="btn btn--primary" href="#news">看模块拆解</a>
-            <a class="btn btn--secondary" href="screenshots.html">直达截图画廊</a>
+            <a class="btn btn--primary" href="#audit">看代码审查</a>
+            <a class="btn btn--secondary" href="audit.html#demo">在线试玩</a>
           </div>
         </div>
         <div class="hero__media">
           <div class="window">
             <div class="window__bar">
               <span class="window__dot"></span><span class="window__dot"></span><span class="window__dot"></span>
-              <span class="window__addr">aihub.app/news</span>
+              <span class="window__addr">aihub.app/audit</span>
             </div>
             <div class="window__body window__body--flush">
-              <img class="window__img" src="assets/screenshots/01-news.png" srcset="assets/screenshots/01-news-720.png 720w, assets/screenshots/01-news.png 2880w" sizes="(max-width: 768px) 92vw, 620px" alt="AIHub 新闻聚合页运行截图：今日快讯列表带来源标签、发布时间与置信度分级" width="2880" height="1800" fetchpriority="high" />
+              <img class="window__img" src="assets/screenshots/07-audit.png" sizes="(max-width: 768px) 92vw, 620px" alt="AIHub 代码审查工作台运行截图" width="1600" height="1000" fetchpriority="high" />
             </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- S0 代码审查 -->
+    <section class="section" id="audit">
+      <div class="container split">
+        <div class="split__body">
+          <div class="card__num">MODULE 00 — CODE AUDIT</div>
+          <h2>代码审查 — AI 参与度 + 多维检测</h2>
+          <div class="split__list">
+            <div class="split__item">
+              <h3>AI 参与度评测</h3>
+              <p>T0~T5 六层证据加权，输出 0~100 疑似度与四档结论；项目级七步回答「像不像 AI 打包交付」。</p>
+            </div>
+            <div class="split__item">
+              <h3>多维检测分析</h3>
+              <p>安全 / 越权 / 事务 / 边界 / 架构；确认 · 存疑 · 误报三分，误报率可复核。</p>
+            </div>
+            <div class="split__item">
+              <h3>线上可试 · 可嵌入</h3>
+              <p>落地页纯前端试玩不上传代码；iframe 可嵌文档站。完整整包审查与导出在主应用 <code>/audit</code>。</p>
+            </div>
+          </div>
+          <div class="hero__cta" style="margin-top:1rem">
+            <a class="btn btn--primary" href="audit.html#demo">打开在线试玩</a>
+            <a class="btn btn--secondary" href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">主仓库</a>
+          </div>
+        </div>
+        <div class="split__media">
+          <figure class="shot">
+            <div class="shot__frame">
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/audit</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit-report.png" sizes="(max-width: 768px) 92vw, 560px" alt="代码审查报告界面" width="1600" height="1000" loading="lazy" />
+            </div>
+            <figcaption class="shot__body">
+              <div>
+                <div class="shot__title">代码审查工作台</div>
+                <div class="shot__desc">参与度评测 + 五维检测 + 多格式导出</div>
+              </div>
+              <span class="shot__tag">/audit</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- S2 模块一：AI 新闻聚合 -->
-    <section class="section" id="news">
+    <section class="section section--subtle" id="news">
       <div class="container split">
         <div class="split__body">
           <div class="card__num">MODULE 01 — 34 SOURCES</div>
@@ -577,8 +622,8 @@
         <div class="footer__col">
           <h3>资源</h3>
           <ul>
-            <li><span class="footer__soon">在线 Demo<em>即将开放</em></span></li>
-            <li><span class="footer__soon">GitHub 仓库<em>整理后公开</em></span></li>
+            <li><a href="audit.html#demo">在线 Demo · 代码审查</a></li>
+            <li><a href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">GitHub 仓库</a></li>
             <li><a href="roadmap.html">路线图</a></li>
             <li><a href="faq.html">常见问题</a></li>
           </ul>
@@ -599,7 +644,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20260913c"></script>
+  <script src="assets/js/main.js?v=20261210a"></script>
   <script src="assets/js/aa-rankings-data.js"></script>
   <script src="assets/js/aa-rankings.js?v=20260914a"></script>
 </body>

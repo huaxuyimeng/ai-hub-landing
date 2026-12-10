@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>AIHub · 代码审查：AI 参与度评测 + 多维检测分析</title>
+  <meta name="description" content="AIHub 代码审查工作台：AI 参与度分层评测（T0~T5）、安全/越权/事务/边界/架构五维检测、确定性六轮流水线，支持线上试玩与 iframe 嵌入。" />
+  <meta name="author" content="AIHub" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="AIHub · 代码审查与 AI 参与度评测" />
+  <meta property="og:description" content="可解释的 AI 味评测 + 多维缺陷分析，支持线上试玩与嵌入。" />
+  <meta property="og:image" content="assets/og/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23BE123C'/%3E%3Ctext x='14' y='19' text-anchor='middle' font-family='Arial' font-size='13' font-weight='700' fill='white'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261210a" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261210a" />
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a class="nav__brand" href="index.html" aria-label="AIHub 首页">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BE123C"/><stop offset="0.35" stop-color="#C2410C"/><stop offset="0.65" stop-color="#B45309"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+          <rect width="28" height="28" rx="8" fill="url(#lg)"/>
+          <text x="14" y="19" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#fff">AI</text>
+        </svg>
+        AIHub
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a class="nav__link" href="index.html">首页</a>
+        <a class="nav__link" href="features.html">功能</a>
+        <a class="nav__link" href="audit.html" aria-current="page">代码审查</a>
+        <a class="nav__link" href="briefing.html">每日早报</a>
+        <a class="nav__link" href="screenshots.html">截图</a>
+        <a class="nav__link" href="architecture.html">架构</a>
+        <a class="nav__link" href="security.html">安全合规</a>
+        <a class="nav__link" href="roadmap.html">路线图</a>
+        <a class="nav__link" href="faq.html">常见问题</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--primary btn--sm" href="#demo">在线试玩</a>
+      </div>
+      <button class="nav__toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="nav-drawer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="nav__drawer" id="nav-drawer">
+      <nav aria-label="移动端导航">
+        <a class="nav__link" href="index.html">首页</a>
+        <a class="nav__link" href="features.html">功能</a>
+        <a class="nav__link" href="audit.html" aria-current="page">代码审查</a>
+        <a class="nav__link" href="briefing.html">每日早报</a>
+        <a class="nav__link" href="screenshots.html">截图</a>
+        <a class="nav__link" href="architecture.html">架构</a>
+        <a class="nav__link" href="security.html">安全合规</a>
+        <a class="nav__link" href="roadmap.html">路线图</a>
+        <a class="nav__link" href="faq.html">常见问题</a>
+      </nav>
+      <div class="nav__drawer-actions">
+        <a class="btn btn--primary btn--block" href="#demo">在线试玩</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <section class="hero" id="hero">
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <span class="tag">代码审查工作台 · 线上可试</span>
+          <h1 class="hero__title" data-typewriter="看清代码里的|AI 参与度与风险。">看清代码里的 AI 参与度与风险。</h1>
+          <ul class="hero__principles">
+            <li><span class="hero__principle-text"><strong>AI 参与度评测</strong>：T0~T5 六层证据，输出 0~100 疑似度与四档结论</span><span class="hero__principle-meta">可解释</span></li>
+            <li><span class="hero__principle-text"><strong>多维检测分析</strong>：安全 / 越权 / 事务 / 边界 / 架构，确认·存疑·误报三分</span><span class="hero__principle-meta">六轮流水线</span></li>
+            <li><span class="hero__principle-text"><strong>线上嵌入</strong>：本页可试玩；可用 iframe 嵌到文档站 / 课程页</span><span class="hero__principle-meta">零后端依赖</span></li>
+            <li><span class="hero__principle-text">正式引擎在主应用 <code>/audit</code>：整包审查、AI 复核、MD/HTML/DOCX/PDF 导出</span><span class="hero__principle-meta">生产能力</span></li>
+          </ul>
+          <div class="hero__cta">
+            <a class="btn btn--primary" href="#demo">马上试玩</a>
+            <a class="btn btn--secondary" href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">查看主仓库</a>
+          </div>
+        </div>
+        <div class="hero__media">
+          <div class="window">
+            <div class="window__bar">
+              <span class="window__dot"></span><span class="window__dot"></span><span class="window__dot"></span>
+              <span class="window__addr">aihub.app/audit</span>
+            </div>
+            <div class="window__body window__body--flush">
+              <img class="window__img" src="assets/screenshots/07-audit.png" alt="AIHub 代码审查工作台运行截图：左侧目标源与运行，中间代码，右侧结论与流水线" width="1600" height="1000" fetchpriority="high" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--subtle" id="capabilities">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="section__eyebrow">两大能力</span>
+          <h2 class="section__title">评测参与度，也审出真风险</h2>
+          <p class="section__lead">不是「再调一次大模型写评语」，主链路可复现、可复核；LLM 只做可选复核。</p>
+        </div>
+        <div class="grid grid--2" data-stagger="80">
+          <article class="card reveal">
+            <div class="card__num">A · AI 参与度</div>
+            <h3 class="card__title">分层证据 → 疑似度分数</h3>
+            <p class="card__text">单文件回答「像不像 AI 写的」；项目级七步回答「像不像 AI 打包交付」。T0 元数据一票定档，T5 反信号压分，避免「干净代码 = AI」误报。</p>
+            <div class="card__meta"><span>T0~T5</span><span>四档结论</span><span>项目级查重</span></div>
+          </article>
+          <article class="card reveal">
+            <div class="card__num">B · 多维检测</div>
+            <h3 class="card__title">确定性六轮流水线</h3>
+            <p class="card__text">取证 → 注入甄别 → 证据核对 → 硬规则定级。发现按确认 / 存疑 / 误报分流；误报率本身是产品卖点，不会藏起来。</p>
+            <div class="card__meta"><span>安全</span><span>越权</span><span>事务</span><span>边界</span><span>架构</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="section__eyebrow">Online Demo · 可嵌入</span>
+          <h2 class="section__title">线上试玩代码审查</h2>
+          <p class="section__lead">粘贴代码或选样本 → 即时看到 AI 参与度与多维发现。本演示跑在浏览器本地，不上传代码。</p>
+        </div>
+
+        <div class="audit-demo reveal" id="audit-demo">
+          <div class="audit-demo__panel">
+            <div class="audit-demo__toolbar" id="audit-demo-samples" aria-label="样本代码"></div>
+            <label class="sr-only" for="audit-demo-input">待分析代码</label>
+            <textarea id="audit-demo-input" class="audit-demo__input" spellcheck="false" placeholder="在此粘贴 HTML / JS / TS 代码…"></textarea>
+            <div class="audit-demo__actions">
+              <button type="button" class="btn btn--primary" id="audit-demo-run">运行分析</button>
+              <span class="muted" style="font-size:0.82rem">快捷键 Ctrl/⌘ + Enter</span>
+            </div>
+          </div>
+          <div class="audit-demo__panel">
+            <div class="audit-scorecard">
+              <div>
+                <div class="audit-scorecard__num" id="audit-demo-score">—</div>
+              </div>
+              <div>
+                <div class="audit-scorecard__tier" id="audit-demo-tier">等待分析</div>
+                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">—</p>
+              </div>
+            </div>
+            <h3 style="font-size:0.95rem;margin:0 0 0.5rem">维度贡献</h3>
+            <div class="audit-dims" id="audit-demo-dims"></div>
+            <h3 style="font-size:0.95rem;margin:0.75rem 0 0.4rem">多维类别计数</h3>
+            <div class="audit-cats" id="audit-demo-cats"></div>
+            <h3 style="font-size:0.95rem;margin:0.75rem 0 0.4rem">AI 味命中</h3>
+            <ul class="audit-hits" id="audit-demo-smell-hits"></ul>
+            <h3 style="font-size:0.95rem;margin:0.9rem 0 0.4rem">多维发现</h3>
+            <ul class="audit-hits" id="audit-demo-audit-hits"></ul>
+          </div>
+        </div>
+
+        <div class="grid grid--2" style="margin-top:1.5rem" data-stagger="80">
+          <article class="card reveal">
+            <div class="card__num">嵌入到你的页面</div>
+            <h3 class="card__title">iframe 一行接入</h3>
+            <p class="card__text">把试玩区嵌进文档站、课程页或作品集。高度可按版面调整。</p>
+            <pre class="audit-embed" id="audit-embed-code">&lt;iframe
+  src="https://huaxuyimeng.github.io/ai-hub-landing/audit.html#demo"
+  title="AIHub 代码审查试玩"
+  style="width:100%;height:720px;border:0;border-radius:12px"
+  loading="lazy"
+  referrerpolicy="no-referrer"&gt;&lt;/iframe&gt;</pre>
+            <div class="audit-demo__actions">
+              <button type="button" class="btn btn--secondary btn--sm" id="audit-embed-copy">复制嵌入代码</button>
+            </div>
+          </article>
+          <article class="card reveal">
+            <div class="card__num">嵌入预览</div>
+            <h3 class="card__title">怎么验证</h3>
+            <p class="card__text">把上方代码贴进任意 HTML，刷新后应出现与本页相同的试玩区。正式审查请用主应用 <code>/audit</code>（整包 + 导出 + 可选 LLM 复核）。</p>
+            <div class="card__meta"><span>不上传代码</span><span>可离线跑</span><span>演示规则集</span></div>
+            <div class="audit-demo__actions" style="margin-top:0.85rem">
+              <a class="btn btn--primary btn--sm" href="#demo">滚回试玩区</a>
+              <a class="btn btn--secondary btn--sm" href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">主仓 /audit</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--subtle" id="pipeline">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="section__eyebrow">正式引擎</span>
+          <h2 class="section__title">主应用里的完整工作台</h2>
+          <p class="section__lead">落地页试玩是精简规则集；完整能力在 AIHub <code>/audit</code>：整包扫描、AI 深度复核、多格式导出。</p>
+        </div>
+        <div class="grid grid--2" data-stagger="90">
+          <figure class="shot reveal">
+            <div class="shot__frame">
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/audit</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit.png" alt="代码审查工作台界面" width="1600" height="1000" loading="lazy" />
+            </div>
+            <figcaption class="shot__body">
+              <div><div class="shot__title">工作台三栏</div><div class="shot__desc">目标源 + 代码视图 + 结论 / 流水线 / 发现。</div></div>
+              <span class="shot__tag">/audit</span>
+            </figcaption>
+          </figure>
+          <figure class="shot reveal">
+            <div class="shot__frame">
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/audit · report</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit-report.png" alt="代码审查报告导出界面" width="1600" height="1000" loading="lazy" />
+            </div>
+            <figcaption class="shot__body">
+              <div><div class="shot__title">报告导出</div><div class="shot__desc">MD / HTML / DOC / DOCX / PDF，口径与页面一致。</div></div>
+              <span class="shot__tag">export</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="hero__cta" style="justify-content:center;margin-top:1.5rem">
+          <a class="btn btn--primary" href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">打开 GitHub 主仓</a>
+          <a class="btn btn--secondary" href="features.html#audit">功能详解里的审查章节</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section cta" id="cta">
+      <div class="container">
+        <div class="cta__inner reveal">
+          <h2 class="cta__title">把「AI 写了多少」和「有没有坑」说清楚</h2>
+          <p class="cta__text">先在本页试玩，再把 iframe 嵌进你的站点；需要整包与导出时走主应用审查台。</p>
+          <div class="cta__actions">
+            <a class="btn btn--light" href="#demo">回到试玩</a>
+            <a class="btn btn--secondary" href="index.html">返回首页</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brandcol">
+          <div class="footer__brand">
+            <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+              <defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BE123C"/><stop offset="0.35" stop-color="#C2410C"/><stop offset="0.65" stop-color="#B45309"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+              <rect width="28" height="28" rx="8" fill="url(#lgf)"/>
+              <text x="14" y="19" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#fff">AI</text>
+            </svg>
+            AIHub
+          </div>
+          <p class="footer__desc">代码审查 + AI 行业情报工作台。试玩不上传代码；正式引擎在主应用。</p>
+        </div>
+        <div class="footer__col">
+          <h3>产品</h3>
+          <ul>
+            <li><a href="audit.html">代码审查</a></li>
+            <li><a href="features.html">功能详解</a></li>
+            <li><a href="screenshots.html">真实截图</a></li>
+            <li><a href="architecture.html">技术架构</a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h3>资源</h3>
+          <ul>
+            <li><a href="audit.html#demo">在线 Demo</a></li>
+            <li><a href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">GitHub 仓库</a></li>
+            <li><a href="roadmap.html">路线图</a></li>
+            <li><a href="faq.html">常见问题</a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h3>关于</h3>
+          <ul>
+            <li><a href="faq.html#product">项目背景</a></li>
+            <li><a href="security.html">安全合规</a></li>
+            <li><a href="roadmap.html#shipped">工程亮点</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>© 2026 AIHub · 落地站试玩为演示规则集</span>
+        <span class="footer__clock" aria-hidden="true">UTC+8 <span data-clock>00:00:00</span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js?v=20261210a"></script>
+  <script src="assets/js/audit-demo.js?v=20261210a"></script>
+  <script>
+    (function () {
+      var btn = document.getElementById('audit-embed-copy');
+      var code = document.getElementById('audit-embed-code');
+      if (!btn || !code) return;
+      btn.addEventListener('click', function () {
+        var text = code.textContent || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = '已复制';
+            setTimeout(function () { btn.textContent = '复制嵌入代码'; }, 1600);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
