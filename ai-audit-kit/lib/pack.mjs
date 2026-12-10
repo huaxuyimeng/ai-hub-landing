@@ -8,7 +8,7 @@ import JSZip from 'jszip'
 import { getPublicCases, loadHarnessRules } from './harnesses.mjs'
 import { runAgentOrchestra } from './agents.mjs'
 import { renderAllPdfs, renderMarkdownReports } from './pdf.mjs'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from './secrets.mjs'
+import { resolveLlm } from './secrets.mjs'
 
 function stamp() {
   const d = new Date()
@@ -21,10 +21,12 @@ export function desktopAuditDir(tag = stamp()) {
 }
 
 export async function runAuditPipeline(code, opts = {}) {
+  const llm = resolveLlm(opts)
   return runAgentOrchestra(code, {
     filename: opts.filename || 'snippet.ts',
-    apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY,
-    model: opts.model || DEFAULT_MODEL,
+    apiKey: llm.apiKey,
+    model: llm.model,
+    provider: llm.provider,
     onEvent: opts.onEvent,
   })
 }

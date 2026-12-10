@@ -1,11 +1,65 @@
 /**
- * 落地站公开体验用 DeepSeek Key（服务端专用，不进浏览器）。
- * 优先读环境变量；无则用内置 Key（个人项目小流量）。
+ * 落地站审查 LLM 凭证（仅服务端；不进浏览器）。
+ * 默认：智谱 GLM Coding Plan · glm-5.3-flash
+ * 仍可用 DEEPSEEK_* / model=deepseek-* 回退 DeepSeek。
  */
+
+export const GLM_CODING_KEY =
+  process.env.GLM_CODING_API_KEY ||
+  process.env.ZHIPU_API_KEY ||
+  process.env.ZHIPUAI_API_KEY ||
+  '66033abccc9d46c3be11976a9b334a77.ZfxJYJjP034eSJnU'
+
+export const GLM_CODING_BASE =
+  process.env.GLM_CODING_BASE_URL ||
+  process.env.ZHIPUAI_CODING_PLAN_BASE_URL ||
+  'https://open.bigmodel.cn/api/coding/paas/v4'
+
 export const DEFAULT_DEEPSEEK_KEY =
   process.env.DEEPSEEK_API_KEY ||
   process.env.AIHUB_DEEPSEEK_KEY ||
   'sk-5512cdbff18c46138bc333d7e18db069'
 
-export const DEFAULT_MODEL =
-  process.env.DEFAULT_MODEL || 'deepseek-chat'
+export const DEFAULT_MODEL = process.env.DEFAULT_MODEL || 'glm-5.3-flash'
+
+export const DEFAULT_PROVIDER = process.env.LLM_PROVIDER || 'glm-coding'
+
+/** 兼容旧调用：默认 Key = 当前默认供应商 Key */
+export const DEFAULT_API_KEY = GLM_CODING_KEY
+
+function pickProvider(model, explicit) {
+  if (explicit) return String(explicit).toLowerCase()
+  const m = String(model || '').toLowerCase()
+  if (m.startsWith('deepseek')) return 'deepseek'
+  if (m.startsWith('glm') || m.includes('zhipu')) return 'glm-coding'
+  return String(DEFAULT_PROVIDER).toLowerCase()
+}
+
+/**
+ * @returns {{ provider: string, apiKey: string, model: string, apiUrl: string, label: string }}
+ */
+export function resolveLlm(opts = {}) {
+  const modelIn = opts.model || DEFAULT_MODEL
+  const provider = pickProvider(modelIn, opts.provider)
+
+  if (provider === 'deepseek') {
+    const model = String(modelIn).toLowerCase().startsWith('glm') ? 'deepseek-chat' : modelIn
+    return {
+      provider: 'deepseek',
+      apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY,
+      model,
+      apiUrl: 'https://api.deepseek.com/chat/completions',
+      label: 'DeepSeek',
+    }
+  }
+
+  const model = String(modelIn).toLowerCase().startsWith('deepseek') ? 'glm-5.3-flash' : modelIn
+  const base = String(opts.baseUrl || GLM_CODING_BASE).replace(/\/$/, '')
+  return {
+    provider: 'glm-coding',
+    apiKey: opts.apiKey || GLM_CODING_KEY,
+    model,
+    apiUrl: `${base}/chat/completions`,
+    label: '智谱 GLM Coding Plan',
+  }
+}

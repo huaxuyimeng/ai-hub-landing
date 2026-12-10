@@ -6,7 +6,7 @@
  */
 import { createServer } from 'node:http'
 import { runAuditPipeline, buildReportZip, writeResultToDesktop, getPublicCases } from '../lib/pack.mjs'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../lib/secrets.mjs'
+import { resolveLlm } from '../lib/secrets.mjs'
 
 const port = Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port') + 1] : 8791)
 
@@ -49,14 +49,18 @@ function publicResult(result) {
 async function handleAudit(body, req, { stream, res }) {
   const code = String(body.code || '')
   if (!code.trim()) throw new Error('code required')
-  const apiKey = body.apiKey || req.headers['x-api-key'] || DEFAULT_DEEPSEEK_KEY
-  const model = body.model || DEFAULT_MODEL
+  const llm = resolveLlm({
+    apiKey: body.apiKey || req.headers['x-api-key'],
+    model: body.model,
+    provider: body.provider,
+  })
   const filename = body.filename || 'snippet.ts'
 
   const result = await runAuditPipeline(code, {
     filename,
-    apiKey,
-    model,
+    apiKey: llm.apiKey,
+    model: llm.model,
+    provider: llm.provider,
     onEvent: stream
       ? (evt) => {
           try {

@@ -3,8 +3,7 @@
  * 证据字段必须能在源码中找到，否则降为存疑。
  */
 
-const DEFAULT_MODEL = 'deepseek-chat'
-const API_URL = 'https://api.deepseek.com/chat/completions'
+import { resolveLlm } from './secrets.mjs'
 
 function evidenceOk(code, line, snippet) {
   const lines = code.split(/\r?\n/)
@@ -44,13 +43,16 @@ function buildPrompt(code, deterministic) {
 }
 
 export async function llmAssist(code, deterministic, opts = {}) {
-  const apiKey = opts.apiKey || process.env.DEEPSEEK_API_KEY || ''
-  const model = opts.model || process.env.DEFAULT_MODEL || DEFAULT_MODEL
-  if (!apiKey) {
+  const llm = resolveLlm({
+    apiKey: opts.apiKey || process.env.GLM_CODING_API_KEY || process.env.DEEPSEEK_API_KEY || '',
+    model: opts.model,
+    provider: opts.provider,
+  })
+  if (!llm.apiKey) {
     return {
       enabled: false,
       mock: true,
-      model,
+      model: llm.model,
       reasoning: '未提供 API Key，跳过 LLM 辅助；仅输出确定性规则结论。',
       smellAdjust: 0,
       findings: [],
@@ -60,19 +62,19 @@ export async function llmAssist(code, deterministic, opts = {}) {
   }
 
   const body = {
-    model,
+    model: llm.model,
     temperature: 0.2,
-    response_format: { type: 'json_object' },
     messages: [
-      { role: 'system', content: '你是严谨的代码审查辅助模型，只输出合法 JSON。' },
+      { role: 'system', content: '你是严谨的代码审查辅助模型，只输出合法 JSON。不要 Markdown。' },
       { role: 'user', content: buildPrompt(code, deterministic) },
     ],
   }
+  if (llm.provider === 'deepseek') body.response_format = { type: 'json_object' }
 
-  const res = await fetch(API_URL, {
+  const res = await fetch(llm.apiUrl, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${llm.apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
@@ -82,7 +84,7 @@ export async function llmAssist(code, deterministic, opts = {}) {
     throw new Error(`LLM 请求失败 HTTP ${res.status}: ${text.slice(0, 200)}`)
   }
   const json = await res.json()
-  const raw = json.choices?.[0]?.message?.content || '{}'
+  const raw = String(json.choices?.[0]?.message?.content || '{}').replace(/^```json\s*|\s*```$/g, '')
   let parsed = {}
   try {
     parsed = JSON.parse(raw)
@@ -121,7 +123,8 @@ export async function llmAssist(code, deterministic, opts = {}) {
   return {
     enabled: true,
     mock: false,
-    model,
+    model: llm.model,
+    provider: llm.label,
     reasoning: String(parsed.reasoning || '').slice(0, 2000),
     smellAdjust,
     findings,

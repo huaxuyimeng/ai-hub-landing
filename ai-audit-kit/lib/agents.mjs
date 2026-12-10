@@ -6,10 +6,8 @@
  * H3 安全官    · 深度范围：可利用 sink、攻击路径（禁止空头 CSP/占位恐吓）
  * H4 评分官    · 深度范围：汇总 findings → 公式锁分 + 评语
  */
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from './secrets.mjs'
+import { resolveLlm } from './secrets.mjs'
 import { createToolContext, toolsForAgent, executeTool } from './tools.mjs'
-
-const API_URL = 'https://api.deepseek.com/chat/completions'
 
 const AGENTS = {
   regression: {
@@ -46,8 +44,8 @@ async function sleep(ms) {
   await new Promise((r) => setTimeout(r, ms))
 }
 
-async function chatWithTools({ apiKey, model, messages, tools }, attempt = 1) {
-  const res = await fetch(API_URL, {
+async function chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, attempt = 1) {
+  const res = await fetch(apiUrl, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -65,9 +63,9 @@ async function chatWithTools({ apiKey, model, messages, tools }, attempt = 1) {
     const t = await res.text().catch(() => '')
     if (attempt < 3 && (res.status === 429 || res.status >= 500)) {
       await sleep(700 * attempt)
-      return chatWithTools({ apiKey, model, messages, tools }, attempt + 1)
+      return chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, attempt + 1)
     }
-    throw new Error(`DeepSeek HTTP ${res.status}: ${t.slice(0, 240)}`)
+    throw new Error(`${label || 'LLM'} HTTP ${res.status}: ${t.slice(0, 240)}`)
   }
   return res.json()
 }
@@ -89,8 +87,7 @@ function emit(onEvent, type, payload) {
  */
 async function runAgent(agentKey, ctx, opts = {}) {
   const agent = AGENTS[agentKey]
-  const apiKey = opts.apiKey || DEFAULT_DEEPSEEK_KEY
-  const model = opts.model || DEFAULT_MODEL
+  const llm = opts.llm || resolveLlm(opts)
   const onEvent = opts.onEvent
   const tools = toolsForAgent(agent.id)
   const maxRounds = opts.maxRounds || 5
@@ -98,10 +95,12 @@ async function runAgent(agentKey, ctx, opts = {}) {
   emit(onEvent, 'agent_start', {
     harness: agent.id,
     role: { id: agent.id, name: agent.name, title: agent.title, mission: agent.mission },
+    provider: llm.label,
+    model: llm.model,
   })
   emit(onEvent, 'thought', {
     harness: agent.id,
-    text: `开始深度研究：${agent.mission.slice(0, 80)}… 先规划工具调用。`,
+    text: `开始深度研究（${llm.label} · ${llm.model}）：${agent.mission.slice(0, 80)}… 先规划工具调用。`,
   })
 
   const messages = [
@@ -134,7 +133,14 @@ async function runAgent(agentKey, ctx, opts = {}) {
       text: `第 ${round}/${maxRounds} 轮推理：向模型请求下一步（工具或最终结论）。`,
     })
 
-    const json = await chatWithTools({ apiKey, model, messages, tools })
+    const json = await chatWithTools({
+      apiUrl: llm.apiUrl,
+      apiKey: llm.apiKey,
+      model: llm.model,
+      label: llm.label,
+      messages,
+      tools,
+    })
     usage.input += json.usage?.prompt_tokens || 0
     usage.output += json.usage?.completion_tokens || 0
     const msg = json.choices?.[0]?.message || {}
@@ -317,12 +323,15 @@ function normalizeAgentResult(agent, final, ctx) {
 export async function runAgentOrchestra(code, opts = {}) {
   const ctx = createToolContext(code, opts.filename || 'snippet.ts')
   const onEvent = opts.onEvent
-  const shared = { apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY, model: opts.model || DEFAULT_MODEL, onEvent }
+  const llm = resolveLlm(opts)
+  const shared = { llm, onEvent }
 
   emit(onEvent, 'orchestra_start', {
     filename: ctx.filename,
     lines: ctx.lines.length,
     chars: ctx.code.length,
+    provider: llm.label,
+    model: llm.model,
   })
 
   const [regression, smell, security] = await Promise.all([
@@ -367,35 +376,37 @@ export async function runAgentOrchestra(code, opts = {}) {
   let narrative = ''
   let priorities = []
   try {
-    const res = await fetch(API_URL, {
+    const body = {
+      model: llm.model,
+      temperature: 0.2,
+      messages: [
+        {
+          role: 'system',
+          content:
+            '你是评分官。分数已由工具算死。只输出 JSON：{"narrative":"150字点评扣分来源","priorities":["..."]}。禁止说满分优秀如果 quality<90。不要 Markdown。',
+        },
+        {
+          role: 'user',
+          content: `quality=${preScore.quality} grade=${preScore.grade} defectPenalty=${preScore.defectPenalty} aiPenalty=${preScore.aiPenalty} smell=${smell.result.score} findings=${mergedFindings.length}\n主要发现：${mergedFindings
+            .slice(0, 8)
+            .map((f) => `[${f.sev}] ${f.title}`)
+            .join('；')}`,
+        },
+      ],
+    }
+    if (llm.provider === 'deepseek') body.response_format = { type: 'json_object' }
+    const res = await fetch(llm.apiUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${shared.apiKey}`,
+        Authorization: `Bearer ${llm.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: shared.model,
-        temperature: 0.2,
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content:
-              '你是评分官。分数已由工具算死。只输出 JSON：{"narrative":"150字点评扣分来源","priorities":["..."]}。禁止说满分优秀如果 quality<90。',
-          },
-          {
-            role: 'user',
-            content: `quality=${preScore.quality} grade=${preScore.grade} defectPenalty=${preScore.defectPenalty} aiPenalty=${preScore.aiPenalty} smell=${smell.result.score} findings=${mergedFindings.length}\n主要发现：${mergedFindings
-              .slice(0, 8)
-              .map((f) => `[${f.sev}] ${f.title}`)
-              .join('；')}`,
-          },
-        ],
-      }),
+      body: JSON.stringify(body),
     })
     if (res.ok) {
       const j = await res.json()
-      const parsed = safeJsonParse(j.choices?.[0]?.message?.content || '{}', {})
+      const content = j.choices?.[0]?.message?.content || '{}'
+      const parsed = safeJsonParse(String(content).replace(/^```json\s*|\s*```$/g, ''), {})
       narrative = parsed.narrative || ''
       priorities = parsed.priorities || []
     }
@@ -434,7 +445,8 @@ export async function runAgentOrchestra(code, opts = {}) {
       lines: ctx.lines.length,
       chars: ctx.code.length,
       mode: 'four-agent+tools+sse',
-      model: shared.model,
+      provider: llm.label,
+      model: llm.model,
     },
     harnesses: {
       regression: regression.result,

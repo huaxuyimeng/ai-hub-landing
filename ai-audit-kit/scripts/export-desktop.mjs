@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 四 Harness 全跑 + DeepSeek → 桌面文件夹四份 PDF
+ * 四 Agent 全跑 + GLM Coding Plan → 桌面文件夹四份 PDF
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { exportToDesktop, getPublicCases } from '../lib/pack.mjs'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../lib/secrets.mjs'
+import { resolveLlm } from '../lib/secrets.mjs'
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name)
@@ -15,8 +15,9 @@ function arg(name, fallback = null) {
 
 const caseId = arg('--case', 'aiLanding')
 const file = arg('--file')
-const apiKey = arg('--key', DEFAULT_DEEPSEEK_KEY)
-const model = arg('--model', DEFAULT_MODEL)
+const llm = resolveLlm({ apiKey: arg('--key'), model: arg('--model'), provider: arg('--provider') })
+const apiKey = llm.apiKey
+const model = llm.model
 
 let code = ''
 let filename = 'snippet.ts'
@@ -30,8 +31,8 @@ if (file) {
   console.log(`[export-desktop] 案例：${c.label} (${c.id})`)
 }
 
-console.log(`[export-desktop] 启动四套 Harness + DeepSeek…`)
-const out = await exportToDesktop(code, { filename, apiKey, model })
+console.log(`[export-desktop] 启动四 Agent + ${llm.label}（${model}）…`)
+const out = await exportToDesktop(code, { filename, apiKey, model, provider: llm.provider })
 const S = out.result.summary
 const H = out.result.harnesses
 

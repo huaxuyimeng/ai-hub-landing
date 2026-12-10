@@ -1,9 +1,9 @@
 /**
  * api/audit.js — POST /api/audit
- * 四套独立 Harness + 内置 DeepSeek Key → 四类 PDF ZIP
+ * 四 Agent + 内置智谱 GLM Coding Plan（glm-5.3-flash）→ 四类 PDF ZIP
  */
 import { runAuditPipeline, buildReportZip, getPublicCases } from '../ai-audit-kit/lib/pack.mjs'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../ai-audit-kit/lib/secrets.mjs'
+import { resolveLlm } from '../ai-audit-kit/lib/secrets.mjs'
 
 export const config = { maxDuration: 300 }
 
@@ -87,10 +87,16 @@ export default async function handler(req, res) {
   }
 
   try {
+    const llm = resolveLlm({
+      apiKey: body.apiKey || req.headers['x-api-key'],
+      model: body.model,
+      provider: body.provider,
+    })
     const result = await runAuditPipeline(code, {
       filename: body.filename || 'snippet.ts',
-      apiKey: body.apiKey || req.headers['x-api-key'] || DEFAULT_DEEPSEEK_KEY,
-      model: body.model || DEFAULT_MODEL,
+      apiKey: llm.apiKey,
+      model: llm.model,
+      provider: llm.provider,
     })
     const packed = await buildReportZip(result)
     res.statusCode = 200

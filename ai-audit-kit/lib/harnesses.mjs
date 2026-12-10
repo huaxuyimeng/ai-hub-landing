@@ -9,11 +9,10 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from './secrets.mjs'
+import { resolveLlm } from './secrets.mjs'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const DATA = join(ROOT, '..', 'data')
-const API_URL = 'https://api.deepseek.com/chat/completions'
 
 function loadJson(name) {
   return JSON.parse(readFileSync(join(DATA, name), 'utf8'))
@@ -74,30 +73,32 @@ function hitRules(code, rules) {
   return findings
 }
 
-async function chatJson({ apiKey, model, system, user }, attempt = 1) {
-  const res = await fetch(API_URL, {
+async function chatJson({ apiKey, model, system, user, provider }, attempt = 1) {
+  const llm = resolveLlm({ apiKey, model, provider })
+  const payload = {
+    model: llm.model,
+    temperature: 0.15,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+  }
+  if (llm.provider === 'deepseek') payload.response_format = { type: 'json_object' }
+  const res = await fetch(llm.apiUrl, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${llm.apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model,
-      temperature: 0.15,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
+    body: JSON.stringify(payload),
   })
   if (!res.ok) {
     const t = await res.text().catch(() => '')
     if (attempt < 3 && (res.status === 429 || res.status >= 500)) {
       await new Promise((r) => setTimeout(r, 600 * attempt))
-      return chatJson({ apiKey, model, system, user }, attempt + 1)
+      return chatJson({ apiKey, model, system, user, provider }, attempt + 1)
     }
-    throw new Error(`DeepSeek HTTP ${res.status}: ${t.slice(0, 240)}`)
+    throw new Error(`${llm.label} HTTP ${res.status}: ${t.slice(0, 240)}`)
   }
   const json = await res.json()
   const raw = json.choices?.[0]?.message?.content || '{}'
@@ -215,6 +216,7 @@ async function harnessRegression(code, ctx) {
     const out = await chatJson({
       apiKey: ctx.apiKey,
       model: ctx.model,
+      provider: ctx.provider,
       system: [
         `你是「${role.name}」，专责回归漏洞扫描。`,
         role.mission,
@@ -300,6 +302,7 @@ async function harnessSmell(code, ctx) {
     const out = await chatJson({
       apiKey: ctx.apiKey,
       model: ctx.model,
+      provider: ctx.provider,
       system: [
         `你是「${role.name}」。`,
         role.mission,
@@ -366,6 +369,7 @@ async function harnessSecurity(code, ctx) {
     const out = await chatJson({
       apiKey: ctx.apiKey,
       model: ctx.model,
+      provider: ctx.provider,
       system: [
         `你是「${role.name}」。`,
         role.mission,
@@ -464,6 +468,7 @@ async function harnessScore(code, ctx, siblings) {
     const out = await chatJson({
       apiKey: ctx.apiKey,
       model: ctx.model,
+      provider: ctx.provider,
       system: [
         `你是「${role.name}」。分数已由公式算死（已计入安全官/回归哨兵发现），你只写评语，禁止改分、禁止说「满分无问题」如果缺陷扣分>0。`,
         '输出 JSON：{"narrative":"150字内评语，必须点名主要扣分来源","priorities":["优先修什么"],"passFail":"pass|warn|fail"}',
@@ -527,10 +532,9 @@ export function getPublicCases() {
  */
 export async function runFourHarnesses(code, opts = {}) {
   const rules = loadHarnessRules()
-  const apiKey = opts.apiKey || DEFAULT_DEEPSEEK_KEY
-  const model = opts.model || DEFAULT_MODEL
+  const llm = resolveLlm(opts)
   const filename = opts.filename || 'snippet.ts'
-  const ctx = { ...rules, apiKey, model }
+  const ctx = { ...rules, apiKey: llm.apiKey, model: llm.model, provider: llm.provider }
 
   if (!String(code || '').trim()) {
     throw new Error('code required')
@@ -552,7 +556,8 @@ export async function runFourHarnesses(code, opts = {}) {
       lines: code.split(/\r?\n/).length,
       chars: code.length,
       mode: 'four-harness+llm',
-      model,
+      provider: llm.label,
+      model: llm.model,
     },
     harnesses: {
       regression,

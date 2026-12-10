@@ -3,7 +3,7 @@
  * SSE：四 Agent 思考链 / 工具调用 / 发现 / 最终结果 + ZIP
  */
 import { runAuditPipeline, buildReportZip } from '../ai-audit-kit/lib/pack.mjs'
-import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../ai-audit-kit/lib/secrets.mjs'
+import { resolveLlm } from '../ai-audit-kit/lib/secrets.mjs'
 
 export const config = { maxDuration: 300 }
 
@@ -84,10 +84,16 @@ export default async function handler(req, res) {
   send('status', { message: '四 Agent 编排启动（思考链 + 工具调用）' })
 
   try {
+    const llm = resolveLlm({
+      apiKey: body.apiKey || req.headers['x-api-key'],
+      model: body.model,
+      provider: body.provider,
+    })
     const result = await runAuditPipeline(body.code, {
       filename: body.filename || 'snippet.ts',
-      apiKey: body.apiKey || req.headers['x-api-key'] || DEFAULT_DEEPSEEK_KEY,
-      model: body.model || DEFAULT_MODEL,
+      apiKey: llm.apiKey,
+      model: llm.model,
+      provider: llm.provider,
       onEvent: (evt) => send(evt.type || 'message', evt),
     })
 
