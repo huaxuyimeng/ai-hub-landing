@@ -1085,6 +1085,47 @@
   background: var(--surface-sink);
   color: var(--ink-1);
 }
+.audit-harness {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-sink);
+}
+.audit-harness[data-state="busy"] {
+  border-color: rgba(180, 83, 9, 0.35);
+}
+.audit-harness[data-state="done"] {
+  border-color: rgba(4, 120, 87, 0.35);
+}
+.audit-harness[data-state="err"] {
+  border-color: rgba(190, 18, 60, 0.35);
+}
+.audit-harness__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: baseline;
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+}
+.audit-harness__id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: rgba(190, 18, 60, 0.1);
+  color: #be123c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.audit-harness__meta {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  margin-bottom: 0.35rem;
+}
 .audit-scorecard__num[data-tone="ok"] { color: #047857; }
 .audit-scorecard__num[data-tone="warn"] { color: #B45309; }
 .audit-scorecard__num[data-tone="hot"] { color: #C2410C; }

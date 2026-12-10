@@ -15,11 +15,11 @@
   <meta property="og:image" content="assets/og/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23BE123C'/%3E%3Ctext x='14' y='19' text-anchor='middle' font-family='Arial' font-size='13' font-weight='700' fill='white'%3EAI%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210f" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261210f" />
-  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210f" />
-  <link rel="stylesheet" href="assets/css/components.css?v=20261210f" />
-  <link rel="stylesheet" href="assets/css/pages.css?v=20261210f" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210g" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261210g" />
+  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210g" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261210g" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261210g" />
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -129,9 +129,9 @@
     <section class="section" id="demo">
       <div class="container">
         <div class="section__head reveal">
-          <span class="section__eyebrow">在线体验 · API · 四类 PDF 报告</span>
+          <span class="section__eyebrow">四套 Harness · DeepSeek · 四类 PDF</span>
           <h2 class="section__title">在线体验代码审查</h2>
-          <p class="section__lead">粘贴代码或选择官方案例 → 确定性规则即时预览 → 正式分析请求 API（可选 LLM 辅助）→ 导出四类 PDF 报告包（建议保存到桌面）。</p>
+          <p class="section__lead">四个独立角色系统并行：回归哨兵 / AI 鉴定官 / 安全官 / 评分官。服务端内置 DeepSeek，一次分析产出四份 PDF 报告。</p>
         </div>
 
         <div class="audit-demo reveal" id="audit-demo">
@@ -140,41 +140,42 @@
             <label class="sr-only" for="audit-demo-input">待分析代码</label>
             <textarea id="audit-demo-input" class="audit-demo__input" spellcheck="false" placeholder="在此粘贴 HTML / JS / TS 代码…"></textarea>
             <div class="audit-demo__actions">
-              <button type="button" class="btn btn--secondary" id="audit-demo-run">本地预览</button>
-              <button type="button" class="btn btn--primary" id="audit-demo-run-api">正式分析并导出报告</button>
+              <button type="button" class="btn btn--primary" id="audit-demo-run-api">正式分析并导出四类报告</button>
               <button type="button" class="btn btn--secondary" id="audit-demo-download" disabled>下载报告包</button>
+              <span class="muted" style="font-size:0.82rem">Ctrl/⌘ + Enter</span>
             </div>
-            <div class="audit-demo__actions" style="margin-top:0.35rem">
-              <label class="audit-check">
-                <input type="checkbox" id="audit-demo-llm-toggle" checked />
-                LLM 辅助审查（DeepSeek）
-              </label>
-              <span class="muted" style="font-size:0.82rem">Ctrl/⌘ + Enter 正式分析</span>
-            </div>
-            <p class="audit-demo__status muted" id="audit-demo-status" data-state="idle">默认载入「多维缺陷」案例，先本地预览</p>
-            <p class="muted" style="font-size:0.78rem;margin:0.35rem 0 0">报告含：回归检测扫描漏洞 / AI味检测 / 安全检查 / 确定性代码评分。浏览器会下载 ZIP；本机跑 API 时可直接写入桌面文件夹。</p>
+            <p class="audit-demo__status muted" id="audit-demo-status" data-state="idle">准备就绪</p>
+            <p class="muted" style="font-size:0.78rem;margin:0.35rem 0 0">产物：01 回归漏洞 · 02 AI味 · 03 安全检查 · 04 确定性评分。本机 <code>npm run audit:desktop</code> 可直接写到桌面。</p>
           </div>
           <div class="audit-demo__panel" id="audit-demo-result" aria-live="polite">
             <div class="audit-scorecard">
               <div>
-                <div class="audit-scorecard__num" id="audit-demo-score" data-tone="warn">0</div>
+                <div class="audit-scorecard__num" id="audit-demo-score" data-tone="warn">—</div>
                 <div class="audit-scorecard__unit">AI 疑似度</div>
               </div>
               <div>
-                <div class="audit-scorecard__tier" id="audit-demo-tier">加载分析引擎…</div>
+                <div class="audit-scorecard__tier" id="audit-demo-tier">等待四套 Harness</div>
                 <div class="audit-scorecard__tier" id="audit-demo-grade" hidden style="margin-top:0.35rem"></div>
-                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">将自动载入官方样本并完成分析</p>
+                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">点击正式分析后，四个角色系统会并行调用 DeepSeek</p>
               </div>
             </div>
-            <p class="audit-demo__llm muted" id="audit-demo-llm" hidden></p>
-            <h3 class="audit-demo__h">维度贡献</h3>
-            <div class="audit-dims" id="audit-demo-dims"></div>
-            <h3 class="audit-demo__h">多维类别计数</h3>
-            <div class="audit-cats" id="audit-demo-cats"></div>
-            <h3 class="audit-demo__h">AI 参与度信号</h3>
-            <ul class="audit-hits" id="audit-demo-smell-hits"><li class="muted">等待分析…</li></ul>
-            <h3 class="audit-demo__h">多维发现</h3>
-            <ul class="audit-hits" id="audit-demo-audit-hits"><li class="muted">等待分析…</li></ul>
+
+            <article class="audit-harness" id="harness-regression" data-state="idle">
+              <header class="audit-harness__head"><span class="audit-harness__id">H1</span><strong>回归哨兵</strong><span class="muted">回归检测扫描漏洞报告</span></header>
+              <div data-harness-body><p class="muted">待命：注入 / 动态执行 / 硬编码密钥 / 越权回归面</p></div>
+            </article>
+            <article class="audit-harness" id="harness-smell" data-state="idle">
+              <header class="audit-harness__head"><span class="audit-harness__id">H2</span><strong>AI 鉴定官</strong><span class="muted">AI 味检测报告</span></header>
+              <div data-harness-body><p class="muted">待命：T0~T5 参与度证据 + 结构节奏复核</p></div>
+            </article>
+            <article class="audit-harness" id="harness-security" data-state="idle">
+              <header class="audit-harness__head"><span class="audit-harness__id">H3</span><strong>安全官</strong><span class="muted">安全检查报告</span></header>
+              <div data-harness-body><p class="muted">待命：可利用性 / 攻击路径 / 越权</p></div>
+            </article>
+            <article class="audit-harness" id="harness-score" data-state="idle">
+              <header class="audit-harness__head"><span class="audit-harness__id">H4</span><strong>评分官</strong><span class="muted">确定性代码评分报告</span></header>
+              <div data-harness-body><p class="muted">待命：公式锁分 + LLM 评语（不改分）</p></div>
+            </article>
           </div>
         </div>
 
@@ -305,8 +306,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261210f"></script>
-  <script src="assets/js/audit-demo.js?v=20261210f"></script>
+  <script src="assets/js/main.js?v=20261210g"></script>
+  <script src="assets/js/audit-demo.js?v=20261210g"></script>
   <script>
     (function () {
       var btn = document.getElementById('audit-embed-copy');

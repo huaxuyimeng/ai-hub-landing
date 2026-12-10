@@ -1,16 +1,11 @@
 #!/usr/bin/env node
 /**
- * 本地一键：审查代码 → 四类 PDF + analysis.json 写到桌面文件夹
- *
- * 用法：
- *   node ai-audit-kit/scripts/export-desktop.mjs
- *   node ai-audit-kit/scripts/export-desktop.mjs --case vulnApi
- *   node ai-audit-kit/scripts/export-desktop.mjs --file path/to/code.ts --key sk-...
- *   npm run audit:desktop
+ * 四 Harness 全跑 + DeepSeek → 桌面文件夹四份 PDF
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { exportToDesktop, getPublicCases } from '../lib/pack.mjs'
+import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../lib/secrets.mjs'
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name)
@@ -18,11 +13,10 @@ function arg(name, fallback = null) {
   return fallback
 }
 
-const caseId = arg('--case', 'vulnApi')
+const caseId = arg('--case', 'aiLanding')
 const file = arg('--file')
-const apiKey = arg('--key', process.env.DEEPSEEK_API_KEY || '')
-const model = arg('--model', process.env.DEFAULT_MODEL || 'deepseek-chat')
-const noLlm = process.argv.includes('--no-llm')
+const apiKey = arg('--key', DEFAULT_DEEPSEEK_KEY)
+const model = arg('--model', DEFAULT_MODEL)
 
 let code = ''
 let filename = 'snippet.ts'
@@ -33,19 +27,18 @@ if (file) {
   const c = getPublicCases().find((x) => x.id === caseId) || getPublicCases()[0]
   code = c.code
   filename = c.filename
-  console.log(`[export-desktop] 使用案例：${c.label} (${c.id})`)
+  console.log(`[export-desktop] 案例：${c.label} (${c.id})`)
 }
 
-const out = await exportToDesktop(code, {
-  filename,
-  apiKey,
-  model,
-  llm: !noLlm,
-})
+console.log(`[export-desktop] 启动四套 Harness + DeepSeek…`)
+const out = await exportToDesktop(code, { filename, apiKey, model })
+const S = out.result.summary
+const H = out.result.harnesses
 
-console.log(`[export-desktop] 已写入桌面文件夹：`)
+console.log(`[export-desktop] 桌面文件夹：`)
 console.log(`  ${out.dir}`)
-console.log(`  PDF：${out.pdfCount} 份${out.pdfError ? `（失败：${out.pdfError}）` : ''}`)
-console.log(`  ZIP：${out.zipName}`)
-console.log(`  AI 疑似度：${out.result.smell.score} · ${out.result.smell.tier.label}`)
-console.log(`  多维发现：${out.result.audit.total} · 评分：${out.result.score.quality}(${out.result.score.grade})`)
+console.log(`  PDF：${out.pdfCount} 份${out.pdfError ? `（${out.pdfError}）` : ''}`)
+console.log(`  H1 回归哨兵：${H.regression.stats.total} 条 · LLM=${H.regression.llm.enabled}`)
+console.log(`  H2 AI鉴定官：${S.smellScore} · ${S.smellTier.label} · LLM=${H.smell.llm.enabled}`)
+console.log(`  H3 安全官：${H.security.stats.total} 条 · LLM=${H.security.llm.enabled}`)
+console.log(`  H4 评分官：${S.quality}(${S.grade}) · LLM=${H.score.llm.enabled}`)

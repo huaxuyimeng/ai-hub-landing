@@ -1,17 +1,11 @@
 /**
  * api/audit.js — POST /api/audit
- *
- * 入参：{ code, filename?, apiKey?, model?, llm? }
- * 出参：{ ok, result, zip: { name, base64, pdfError } }
- *
- * 确定性规则必跑；有 apiKey（或环境变量 DEEPSEEK_API_KEY）时启用 LLM 辅助。
- * 返回四类报告 ZIP（PDF 优先；字体不可用时退回 Markdown 并注明）。
+ * 四套独立 Harness + 内置 DeepSeek Key → 四类 PDF ZIP
  */
 import { runAuditPipeline, buildReportZip, getPublicCases } from '../ai-audit-kit/lib/pack.mjs'
+import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../ai-audit-kit/lib/secrets.mjs'
 
-export const config = {
-  maxDuration: 120,
-}
+export const config = { maxDuration: 120 }
 
 async function readBody(req) {
   return new Promise((resolve) => {
@@ -39,6 +33,69 @@ async function readBody(req) {
   })
 }
 
+function publicResult(result) {
+  const H = result.harnesses
+  return {
+    meta: result.meta,
+    summary: result.summary,
+    harnesses: {
+      regression: {
+        role: H.regression.role,
+        stats: H.regression.stats,
+        findings: H.regression.findings,
+        llm: {
+          enabled: H.regression.llm.enabled,
+          summary: H.regression.llm.summary,
+          riskLevel: H.regression.llm.riskLevel,
+          error: H.regression.llm.error || null,
+        },
+      },
+      smell: {
+        role: H.smell.role,
+        score: H.smell.score,
+        tier: H.smell.tier,
+        R: H.smell.R,
+        dimensions: H.smell.dimensions,
+        findings: H.smell.findings,
+        llm: {
+          enabled: H.smell.llm.enabled,
+          reasoning: H.smell.llm.reasoning,
+          structureVerdict: H.smell.llm.structureVerdict,
+          smellAdjust: H.smell.llm.smellAdjust,
+          error: H.smell.llm.error || null,
+        },
+      },
+      security: {
+        role: H.security.role,
+        stats: H.security.stats,
+        byCat: H.security.byCat,
+        findings: H.security.findings,
+        llm: {
+          enabled: H.security.llm.enabled,
+          summary: H.security.llm.summary,
+          attackSurface: H.security.llm.attackSurface,
+          error: H.security.llm.error || null,
+        },
+      },
+      score: {
+        role: H.score.role,
+        quality: H.score.quality,
+        grade: H.score.grade,
+        dims: H.score.dims,
+        defectPenalty: H.score.defectPenalty,
+        aiPenalty: H.score.aiPenalty,
+        llm: {
+          enabled: H.score.llm.enabled,
+          narrative: H.score.llm.narrative,
+          priorities: H.score.llm.priorities,
+          passFail: H.score.llm.passFail,
+          error: H.score.llm.error || null,
+        },
+      },
+    },
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -53,7 +110,14 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     res.statusCode = 200
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
-    return res.end(JSON.stringify({ ok: true, service: 'ai-audit', cases: getPublicCases().length }))
+    return res.end(
+      JSON.stringify({
+        ok: true,
+        service: 'ai-audit-four-harness',
+        cases: getPublicCases().length,
+        harnesses: ['regression', 'smell', 'security', 'score'],
+      }),
+    )
   }
 
   if (req.method !== 'POST') {
@@ -77,12 +141,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const apiKey = body.apiKey || req.headers['x-api-key'] || process.env.DEEPSEEK_API_KEY || ''
     const result = await runAuditPipeline(code, {
       filename: body.filename || 'snippet.ts',
-      apiKey,
-      model: body.model || process.env.DEFAULT_MODEL || 'deepseek-chat',
-      llm: body.llm !== false,
+      apiKey: body.apiKey || req.headers['x-api-key'] || DEFAULT_DEEPSEEK_KEY,
+      model: body.model || DEFAULT_MODEL,
     })
     const packed = await buildReportZip(result)
     res.statusCode = 200
@@ -90,23 +152,7 @@ export default async function handler(req, res) {
     return res.end(
       JSON.stringify({
         ok: true,
-        result: {
-          meta: result.meta,
-          smell: result.smell,
-          audit: result.audit,
-          score: result.score,
-          llm: result.llm
-            ? {
-                enabled: result.llm.enabled,
-                mock: result.llm.mock,
-                model: result.llm.model,
-                reasoning: result.llm.reasoning,
-                smellAdjust: result.llm.smellAdjust,
-                usage: result.llm.usage,
-                findings: result.llm.findings,
-              }
-            : null,
-        },
+        result: publicResult(result),
         zip: {
           name: packed.downloadName,
           base64: packed.zip.toString('base64'),

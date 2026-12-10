@@ -1,13 +1,13 @@
 /**
- * 打包四类报告 → ZIP Buffer；本地可直接写到桌面文件夹。
+ * 四 Harness 打包：ZIP / 桌面文件夹
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import JSZip from 'jszip'
-import { analyze, loadRules, getPublicCases } from './engine.mjs'
-import { llmAssist, mergeLlm } from './llm.mjs'
+import { runFourHarnesses, getPublicCases, loadHarnessRules } from './harnesses.mjs'
 import { renderAllPdfs, renderMarkdownReports } from './pdf.mjs'
+import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from './secrets.mjs'
 
 function stamp() {
   const d = new Date()
@@ -20,25 +20,11 @@ export function desktopAuditDir(tag = stamp()) {
 }
 
 export async function runAuditPipeline(code, opts = {}) {
-  const filename = opts.filename || 'snippet.ts'
-  const base = analyze(code, { filename })
-  let llm = null
-  if (opts.llm !== false) {
-    llm = await llmAssist(code, base, { apiKey: opts.apiKey, model: opts.model })
-  } else {
-    llm = {
-      enabled: false,
-      mock: true,
-      model: opts.model || 'none',
-      reasoning: '已关闭 LLM 辅助',
-      smellAdjust: 0,
-      findings: [],
-      rejected: [],
-      usage: { input: 0, output: 0 },
-    }
-  }
-  const result = mergeLlm(base, llm)
-  return result
+  return runFourHarnesses(code, {
+    filename: opts.filename || 'snippet.ts',
+    apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY,
+    model: opts.model || DEFAULT_MODEL,
+  })
 }
 
 export async function buildReportZip(result, opts = {}) {
@@ -51,25 +37,61 @@ export async function buildReportZip(result, opts = {}) {
     JSON.stringify(
       {
         meta: result.meta,
-        smell: result.smell,
-        audit: {
-          total: result.audit.total,
-          byCat: result.audit.byCat,
-          findings: result.audit.findings,
+        summary: result.summary,
+        harnesses: {
+          regression: {
+            role: result.harnesses.regression.role,
+            stats: result.harnesses.regression.stats,
+            llm: {
+              enabled: result.harnesses.regression.llm.enabled,
+              summary: result.harnesses.regression.llm.summary,
+              riskLevel: result.harnesses.regression.llm.riskLevel,
+              usage: result.harnesses.regression.llm.usage,
+            },
+            findings: result.harnesses.regression.findings,
+          },
+          smell: {
+            role: result.harnesses.smell.role,
+            score: result.harnesses.smell.score,
+            tier: result.harnesses.smell.tier,
+            R: result.harnesses.smell.R,
+            dimensions: result.harnesses.smell.dimensions,
+            llm: {
+              enabled: result.harnesses.smell.llm.enabled,
+              reasoning: result.harnesses.smell.llm.reasoning,
+              structureVerdict: result.harnesses.smell.llm.structureVerdict,
+              smellAdjust: result.harnesses.smell.llm.smellAdjust,
+              usage: result.harnesses.smell.llm.usage,
+            },
+            findings: result.harnesses.smell.findings,
+          },
+          security: {
+            role: result.harnesses.security.role,
+            stats: result.harnesses.security.stats,
+            byCat: result.harnesses.security.byCat,
+            llm: {
+              enabled: result.harnesses.security.llm.enabled,
+              summary: result.harnesses.security.llm.summary,
+              attackSurface: result.harnesses.security.llm.attackSurface,
+              usage: result.harnesses.security.llm.usage,
+            },
+            findings: result.harnesses.security.findings,
+          },
+          score: {
+            role: result.harnesses.score.role,
+            quality: result.harnesses.score.quality,
+            grade: result.harnesses.score.grade,
+            dims: result.harnesses.score.dims,
+            llm: {
+              enabled: result.harnesses.score.llm.enabled,
+              narrative: result.harnesses.score.llm.narrative,
+              priorities: result.harnesses.score.llm.priorities,
+              passFail: result.harnesses.score.llm.passFail,
+              usage: result.harnesses.score.llm.usage,
+            },
+          },
         },
-        score: result.score,
-        llm: result.llm
-          ? {
-              enabled: result.llm.enabled,
-              mock: result.llm.mock,
-              model: result.llm.model,
-              reasoning: result.llm.reasoning,
-              smellAdjust: result.llm.smellAdjust,
-              usage: result.llm.usage,
-              findings: result.llm.findings,
-            }
-          : null,
-        rules: loadRules().version,
+        rules: loadHarnessRules().version,
       },
       null,
       2,
@@ -77,9 +99,7 @@ export async function buildReportZip(result, opts = {}) {
   )
 
   const md = renderMarkdownReports(result)
-  for (const item of Object.values(md)) {
-    root.file(item.name, item.text)
-  }
+  for (const item of Object.values(md)) root.file(item.name, item.text)
 
   let pdfError = null
   try {
@@ -87,19 +107,11 @@ export async function buildReportZip(result, opts = {}) {
     for (const f of pdfs) root.file(f.name, f.bytes)
   } catch (e) {
     pdfError = e.message || String(e)
-    root.file(
-      'PDF生成说明.txt',
-      `PDF 未能生成：${pdfError}\n已附带同名 Markdown 报告，可用本地「npm run audit:desktop」在 Windows 上生成 PDF 到桌面。\n`,
-    )
+    root.file('PDF生成说明.txt', `PDF 未能生成：${pdfError}\n已附 Markdown。本地可用 npm run audit:desktop\n`)
   }
 
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
-  return {
-    zip: bytes,
-    folderName,
-    pdfError,
-    downloadName: `${folderName}.zip`,
-  }
+  return { zip: bytes, folderName, pdfError, downloadName: `${folderName}.zip` }
 }
 
 export async function exportToDesktop(code, opts = {}) {
@@ -109,9 +121,7 @@ export async function exportToDesktop(code, opts = {}) {
 
   writeFileSync(join(dir, 'analysis.json'), JSON.stringify(result, null, 2), 'utf8')
   const md = renderMarkdownReports(result)
-  for (const item of Object.values(md)) {
-    writeFileSync(join(dir, item.name), item.text, 'utf8')
-  }
+  for (const item of Object.values(md)) writeFileSync(join(dir, item.name), item.text, 'utf8')
 
   let pdfs = []
   let pdfError = null
@@ -129,4 +139,4 @@ export async function exportToDesktop(code, opts = {}) {
   return { dir, result, pdfCount: pdfs.length, pdfError, zipName: packed.downloadName }
 }
 
-export { getPublicCases, analyze }
+export { getPublicCases }
