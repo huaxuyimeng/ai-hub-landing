@@ -40,12 +40,29 @@
     else s.removeAttribute("data-state");
   }
 
-  function setHarnessCard(id, state, bodyHtml) {
+  function setHarnessOpen(card, open) {
+    if (!card) return;
+    card.setAttribute("data-open", open ? "true" : "false");
+    var btn = card.querySelector("[data-harness-toggle]");
+    var body = card.querySelector("[data-harness-body]");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (body) {
+      if (open) body.removeAttribute("hidden");
+      else body.setAttribute("hidden", "");
+    }
+  }
+
+  function setHarnessCard(id, state, bodyHtml, summaryText) {
     var card = el(id);
     if (!card) return;
     card.setAttribute("data-state", state || "idle");
     var body = card.querySelector("[data-harness-body]");
+    var summary = card.querySelector("[data-harness-summary]");
     if (body && bodyHtml != null) body.innerHTML = bodyHtml;
+    if (summary && summaryText != null) summary.textContent = summaryText;
+    // 分析完成后默认折叠，避免四块报告把页面拉很长
+    if (state === "done" || state === "err" || state === "idle") setHarnessOpen(card, false);
+    if (state === "busy") setHarnessOpen(card, false);
   }
 
   function esc(s) {
@@ -133,6 +150,7 @@
           "</div>" +
           (H.regression.llm.summary ? '<p class="muted">' + esc(H.regression.llm.summary) + "</p>" : "") +
           findingsHtml(H.regression.findings, "回归哨兵未发现高危项"),
+        "发现 " + H.regression.stats.total + (H.regression.llm.riskLevel ? " · " + H.regression.llm.riskLevel : ""),
       );
     }
 
@@ -169,6 +187,7 @@
           dimHtml +
           "</div>" +
           findingsHtml(H.smell.findings, "未命中 AI 参与度规则信号"),
+        H.smell.score + " · " + ((H.smell.tier && H.smell.tier.label) || ""),
       );
     }
 
@@ -192,6 +211,7 @@
           (H.security.llm.attackSurface ? '<p class="muted">攻击面：' + esc(H.security.llm.attackSurface) + "</p>" : "") +
           (H.security.llm.summary ? '<p class="muted">' + esc(H.security.llm.summary) + "</p>" : "") +
           findingsHtml(H.security.findings, "安全官未发现可利用问题"),
+        "发现 " + H.security.stats.total,
       );
     }
 
@@ -227,6 +247,7 @@
           (d.aiHuman || 0) +
           "</strong></span></div>" +
           (H.score.llm.narrative ? '<p class="muted">' + esc(H.score.llm.narrative) + "</p>" : ""),
+        H.score.quality + " 分 · " + H.score.grade,
       );
     }
 
@@ -236,7 +257,7 @@
 
   function markBusy() {
     ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
-      setHarnessCard(id, "busy", '<p class="muted">Harness 执行中（规则 + DeepSeek）…</p>');
+      setHarnessCard(id, "busy", '<p class="muted">Harness 执行中（规则 + DeepSeek）…</p>', "执行中…");
     });
   }
 
@@ -304,7 +325,7 @@
       .catch(function (err) {
         setStatus("API 失败：" + (err.message || err) + "。本机可先跑 npm run audit:serve 或 npm run audit:desktop", "err");
         ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
-          setHarnessCard(id, "err", '<p class="muted">未完成。请确认审查 API 已部署 / 本地 serve 已启动。</p>');
+          setHarnessCard(id, "err", '<p class="muted">未完成。请确认审查 API 已部署 / 本地 serve 已启动。</p>', "失败");
         });
       })
       .finally(function () {
@@ -327,6 +348,17 @@
       input.value = "";
       currentFilename = "snippet.ts";
     }
+    // 手风琴：点击行展开/收起具体报告
+    ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
+      var card = el(id);
+      if (!card) return;
+      var btn = card.querySelector("[data-harness-toggle]");
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var open = card.getAttribute("data-open") === "true";
+        setHarnessOpen(card, !open);
+      });
+    });
     setStatus("粘贴代码后点击正式分析：四角色 Harness + DeepSeek → 四类 PDF", "idle");
   }
 
