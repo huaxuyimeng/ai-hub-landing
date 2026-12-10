@@ -344,7 +344,7 @@
       pushTrace(data.harness, "start", (data.role && data.role.name ? data.role.name : data.harness) + " Agent 启动");
       var startCard = el(HARNESS_IDS[data.harness]);
       if (startCard) {
-        startCard.setAttribute("data-status", "busy");
+        startCard.setAttribute("data-state", "busy");
         setHarnessOpen(startCard, true);
         var sum = startCard.querySelector("[data-harness-summary]");
         if (sum) sum.textContent = "推理中…";
@@ -367,7 +367,7 @@
       pushTrace(data.harness, "thought", "完成 · " + (data.summary || ""));
       var card = el(HARNESS_IDS[data.harness]);
       if (card) {
-        card.setAttribute("data-status", "done");
+        card.setAttribute("data-state", "done");
         var summary = card.querySelector("[data-harness-summary]");
         if (summary) summary.textContent = data.summary || "完成";
         setHarnessOpen(card, false);
