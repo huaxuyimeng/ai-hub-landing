@@ -11,35 +11,8 @@
     prodApi: "https://ai-hub-landing.vercel.app",
   };
 
-  var SAMPLES = {
-    aiLanding: {
-      label: "AI 味落地页（高浓度）",
-      filename: "SlopLanding.html",
-      code:
-        "<!DOCTYPE html>\n<html>\n<head>\n<style>\n.hero-title {\n  background: linear-gradient(to right, #7c3aed, #ec4899);\n  -webkit-background-clip: text;\n  color: transparent;\n  backdrop-filter: blur(12px);\n}\n</style>\n</head>\n<body>\n<section class=\"hero\">\n  <h1 class=\"hero-title\">🚀 革命性的一站式 AI 平台</h1>\n  <p>赋能数字化转型，打造极致体验</p>\n</section>\n<section class=\"features\">...</section>\n<section class=\"pricing\">...</section>\n<a class=\"cta\">立即开始</a>\n<script>\nfunction handleClick() { /* TODO: implement */ doSomething(); }\n</script>\n</body>\n</html>\n",
-    },
-    vulnApi: {
-      label: "多维缺陷示例（安全/越权）",
-      filename: "sample-inject.ts",
-      code:
-        "import { PrismaClient } from '@prisma/client';\nconst prisma = new PrismaClient();\n\nexport async function GET(req: any) {\n  const key = process.env.OPENAI_API_KEY;\n  const id = req.query.id;\n  const user = await prisma.user.findUnique({ where: { id } });\n  const rows = await prisma.$queryRawUnsafe(`SELECT * FROM orders WHERE user_id = '${id}'`);\n  return Response.json({ user, rows, key });\n}\n",
-    },
-    injectBucket: {
-      label: "注入 + 泄露全家桶",
-      filename: "sample-inject-full.ts",
-      code:
-        "const API_SECRET = \"sk-demo-1234567890abcdef\";\nconst key = process.env.OPENAI_API_KEY;\n\nexport async function search(q: string) {\n  return prisma.$queryRawUnsafe(`SELECT * FROM \"User\" WHERE name = '${q}'`);\n}\n\nexport function plugin(code: string) {\n  return eval(code);\n}\n\nexport function audit(req: { headers: Record<string, string> }) {\n  console.log(\"token =\", req.headers[\"authorization\"]);\n}\n",
-    },
-    humanish: {
-      label: "偏人类工程代码（含反信号）",
-      filename: "listRankings.ts",
-      code:
-        "import { createUserPrisma } from '@/server/context';\n\n/** 别动这段：上游 WBI 签名对时钟敏感 */\nexport async function listRankings(ctx: SessionCtx) {\n  const db = createUserPrisma(ctx);\n  // FIXME: Pareto 前沿缓存失效策略下周再收\n  return db.modelScore.findMany({\n    where: { userId: ctx.userId, deletedAt: null },\n    orderBy: { score: 'desc' },\n  });\n}\n",
-    },
-  };
-
   var lastZip = null;
-  var currentFilename = "SlopLanding.html";
+  var currentFilename = "snippet.ts";
 
   function el(id) {
     return document.getElementById(id);
@@ -286,7 +259,7 @@
     var input = el("audit-demo-input");
     var btn = el("audit-demo-run-api");
     if (!input || !input.value.trim()) {
-      setStatus("请先选择官方案例或粘贴代码", "err");
+      setStatus("请先粘贴待审查代码", "err");
       return;
     }
     // 防止误把整页脚本当样本
@@ -342,44 +315,16 @@
     var input = el("audit-demo-input");
     var runBtn = el("audit-demo-run-api");
     var dlBtn = el("audit-demo-download");
-    var sampleWrap = el("audit-demo-samples");
-    var sampleButtons = [];
-
-    function setActive(key) {
-      sampleButtons.forEach(function (item) {
-        item.btn.classList.toggle("is-active", item.key === key);
-      });
-    }
-
     if (runBtn) runBtn.addEventListener("click", runOfficial);
     if (dlBtn) dlBtn.addEventListener("click", downloadZip);
     if (input) {
       input.addEventListener("keydown", function (e) {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runOfficial();
       });
+      input.value = "";
+      currentFilename = "snippet.ts";
     }
-    if (sampleWrap) {
-      Object.keys(SAMPLES).forEach(function (key) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn btn--secondary btn--sm";
-        btn.textContent = SAMPLES[key].label;
-        btn.addEventListener("click", function () {
-          input.value = SAMPLES[key].code;
-          currentFilename = SAMPLES[key].filename;
-          setActive(key);
-          setStatus("已载入案例「" + SAMPLES[key].label + "」，点击正式分析跑四套 Harness", "idle");
-        });
-        sampleWrap.appendChild(btn);
-        sampleButtons.push({ key: key, btn: btn });
-      });
-    }
-
-    // 默认：AI 味高浓度（绝不能空白/错载整页脚本）
-    input.value = SAMPLES.aiLanding.code;
-    currentFilename = SAMPLES.aiLanding.filename;
-    setActive("aiLanding");
-    setStatus("已载入「AI 味落地页」。点击正式分析：四角色 Harness + DeepSeek → 四份 PDF", "idle");
+    setStatus("粘贴代码后点击正式分析：四角色 Harness + DeepSeek → 四类 PDF", "idle");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
