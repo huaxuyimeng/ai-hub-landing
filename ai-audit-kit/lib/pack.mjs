@@ -1,5 +1,5 @@
 /**
- * 四 Harness 打包：ZIP / 桌面文件夹
+ * 四 Harness 打包：ZIP / 桌面文件夹（查重式 HTML/PDF/MD）
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import JSZip from 'jszip'
 import { getPublicCases, loadHarnessRules } from './harnesses.mjs'
 import { runAgentOrchestra } from './agents.mjs'
-import { renderAllPdfs, renderMarkdownReports } from './pdf.mjs'
+import { renderAllPdfs } from './pdf.mjs'
 import { resolveLlm } from './secrets.mjs'
 
 function stamp() {
@@ -22,13 +22,22 @@ export function desktopAuditDir(tag = stamp()) {
 
 export async function runAuditPipeline(code, opts = {}) {
   const llm = resolveLlm(opts)
-  return runAgentOrchestra(code, {
+  const result = await runAgentOrchestra(code, {
     filename: opts.filename || 'snippet.ts',
     apiKey: llm.apiKey,
     model: llm.model,
     provider: llm.provider,
     onEvent: opts.onEvent,
   })
+  // 供报告渲染回填确定性 smell / 查重模型
+  result._sourceCode = code
+  return result
+}
+
+async function renderArtifacts(result, opts = {}) {
+  const code = opts.code || result._sourceCode || ''
+  const filename = opts.filename || result.meta?.filename || 'snippet.ts'
+  return renderAllPdfs(result, { code, filename })
 }
 
 export async function buildReportZip(result, opts = {}) {
@@ -50,7 +59,6 @@ export async function buildReportZip(result, opts = {}) {
               enabled: result.harnesses.regression.llm.enabled,
               summary: result.harnesses.regression.llm.summary,
               riskLevel: result.harnesses.regression.llm.riskLevel,
-              usage: result.harnesses.regression.llm.usage,
             },
             findings: result.harnesses.regression.findings,
           },
@@ -59,26 +67,13 @@ export async function buildReportZip(result, opts = {}) {
             score: result.harnesses.smell.score,
             tier: result.harnesses.smell.tier,
             R: result.harnesses.smell.R,
-            dimensions: result.harnesses.smell.dimensions,
-            llm: {
-              enabled: result.harnesses.smell.llm.enabled,
-              reasoning: result.harnesses.smell.llm.reasoning,
-              structureVerdict: result.harnesses.smell.llm.structureVerdict,
-              smellAdjust: result.harnesses.smell.llm.smellAdjust,
-              usage: result.harnesses.smell.llm.usage,
-            },
+            layers: result.harnesses.smell.layers,
             findings: result.harnesses.smell.findings,
           },
           security: {
             role: result.harnesses.security.role,
             stats: result.harnesses.security.stats,
             byCat: result.harnesses.security.byCat,
-            llm: {
-              enabled: result.harnesses.security.llm.enabled,
-              summary: result.harnesses.security.llm.summary,
-              attackSurface: result.harnesses.security.llm.attackSurface,
-              usage: result.harnesses.security.llm.usage,
-            },
             findings: result.harnesses.security.findings,
           },
           score: {
@@ -90,8 +85,6 @@ export async function buildReportZip(result, opts = {}) {
               enabled: result.harnesses.score.llm.enabled,
               narrative: result.harnesses.score.llm.narrative,
               priorities: result.harnesses.score.llm.priorities,
-              passFail: result.harnesses.score.llm.passFail,
-              usage: result.harnesses.score.llm.usage,
             },
           },
         },
@@ -102,20 +95,24 @@ export async function buildReportZip(result, opts = {}) {
     ),
   )
 
-  const md = renderMarkdownReports(result)
-  for (const item of Object.values(md)) root.file(item.name, item.text)
-
   let pdfError = null
+  let files = []
   try {
-    const pdfs = await renderAllPdfs(result)
-    for (const f of pdfs) root.file(f.name, f.bytes)
+    files = await renderArtifacts(result, opts)
+    for (const f of files) root.file(f.name, f.bytes)
   } catch (e) {
     pdfError = e.message || String(e)
-    root.file('PDF生成说明.txt', `PDF 未能生成：${pdfError}\n已附 Markdown。本地可用 npm run audit:desktop\n`)
+    root.file('报告生成说明.txt', `报告未能生成：${pdfError}\n`)
   }
 
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
-  return { zip: bytes, folderName, pdfError, downloadName: `${folderName}.zip` }
+  return {
+    zip: bytes,
+    folderName,
+    pdfError,
+    downloadName: `${folderName}.zip`,
+    fileCount: files.length,
+  }
 }
 
 export async function writeResultToDesktop(result, opts = {}) {
@@ -123,28 +120,37 @@ export async function writeResultToDesktop(result, opts = {}) {
   mkdirSync(dir, { recursive: true })
 
   writeFileSync(join(dir, 'analysis.json'), JSON.stringify(result, null, 2), 'utf8')
-  const md = renderMarkdownReports(result)
-  for (const item of Object.values(md)) writeFileSync(join(dir, item.name), item.text, 'utf8')
 
-  let pdfs = []
+  let files = []
   let pdfError = null
   try {
-    pdfs = await renderAllPdfs(result)
-    for (const f of pdfs) writeFileSync(join(dir, f.name), f.bytes)
+    files = await renderArtifacts(result, opts)
+    for (const f of files) writeFileSync(join(dir, f.name), f.bytes)
   } catch (e) {
     pdfError = e.message || String(e)
-    writeFileSync(join(dir, 'PDF生成说明.txt'), `PDF 未能生成：${pdfError}\n`, 'utf8')
+    writeFileSync(join(dir, '报告生成说明.txt'), `报告未能生成：${pdfError}\n`, 'utf8')
   }
 
-  const packed = await buildReportZip(result, { folderName: dir.split(/[/\\]/).pop() })
+  const packed = await buildReportZip(result, {
+    folderName: dir.split(/[/\\]/).pop(),
+    code: opts.code || result._sourceCode,
+    filename: opts.filename || result.meta?.filename,
+  })
   writeFileSync(join(dir, packed.downloadName), packed.zip)
 
-  return { dir, result, pdfCount: pdfs.length, pdfError, zipName: packed.downloadName }
+  return {
+    dir,
+    result,
+    pdfCount: files.filter((f) => f.name.endsWith('.pdf')).length,
+    htmlCount: files.filter((f) => f.name.endsWith('.html')).length,
+    pdfError,
+    zipName: packed.downloadName,
+  }
 }
 
 export async function exportToDesktop(code, opts = {}) {
   const result = opts.result || (await runAuditPipeline(code, opts))
-  return writeResultToDesktop(result, opts)
+  return writeResultToDesktop(result, { ...opts, code, filename: opts.filename || result.meta?.filename })
 }
 
 export { getPublicCases }

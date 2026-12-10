@@ -1,259 +1,223 @@
 /**
- * 按四套 Harness 各出一份 PDF
+ * 报告渲染：查重式主报告（表格 / 代码块 / 占比）+ 其余 Harness 同版式
  */
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
+import { renderDoc } from './report-kit.mjs'
+import { renderPlagiarismArtifacts, buildSmellPlagiarismModel } from './plagiarism-reports.mjs'
 
-async function loadPdfLibs() {
-  const { PDFDocument, rgb } = await import('pdf-lib')
-  const fontkit = (await import('@pdf-lib/fontkit')).default
-  return { PDFDocument, rgb, fontkit }
-}
-
-const FONT_CANDIDATES = [
-  'C:/Windows/Fonts/simhei.ttf',
-  'C:/Windows/Fonts/msyh.ttc',
-  'C:/Windows/Fonts/simsun.ttc',
-  '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
-]
-
-const FONT_URL =
-  process.env.AIHUB_CJK_FONT_URL ||
-  'https://cdn.jsdelivr.net/gh/StellarCN/scp_zh@master/fonts/SimHei.ttf'
-
-async function loadFontBytes() {
-  for (const p of FONT_CANDIDATES) {
-    if (existsSync(p)) return readFileSync(p)
+function findingTable(list) {
+  if (!list?.length) {
+    return [{ t: 'p', text: '本报告未发现命中项。', muted: true }]
   }
-  const cacheDir = join(tmpdir(), 'aihub-audit')
-  const cache = join(cacheDir, 'SimHei.ttf')
-  if (existsSync(cache)) return readFileSync(cache)
-  mkdirSync(cacheDir, { recursive: true })
-  const res = await fetch(FONT_URL)
-  if (!res.ok) throw new Error(`字体下载失败 ${res.status}`)
-  const buf = Buffer.from(await res.arrayBuffer())
-  writeFileSync(cache, buf)
-  return buf
+  return [
+    {
+      t: 'table',
+      head: ['级别', '标题', '位置', '判定', '来源'],
+      rows: list.slice(0, 40).map((f) => [
+        String(f.sev || f.layer || '-'),
+        String(f.title || ''),
+        `L${f.line || '-'}`,
+        String(f.verdict || ''),
+        String(f.source || ''),
+      ]),
+    },
+    { t: 'spacer' },
+    { t: 'h1', text: '证据代码摘录' },
+    ...list.slice(0, 12).flatMap((f) => {
+      const blocks = [{ t: 'h2', text: `[${f.sev || f.layer || '-'}] ${f.title}　L${f.line || '-'}` }]
+      if (f.snippet) blocks.push({ t: 'code', text: f.snippet })
+      if (f.why) blocks.push({ t: 'p', text: `原因：${f.why}`, muted: true })
+      if (f.fix) blocks.push({ t: 'p', text: `修复：${f.fix}`, muted: true })
+      return blocks
+    }),
+  ]
 }
 
-function pdfSafe(s) {
-  return String(s ?? '')
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-    .replace(/\t/g, '  ')
-}
-
-function wrapText(text, font, size, maxWidth) {
-  const out = []
-  for (const para of pdfSafe(text).split('\n')) {
-    if (!para) {
-      out.push('')
-      continue
-    }
-    let line = ''
-    for (const ch of para) {
-      const next = line + ch
-      if (font.widthOfTextAtSize(next, size) > maxWidth && line) {
-        out.push(line)
-        line = ch
-      } else line = next
-    }
-    if (line) out.push(line)
-  }
-  return out
-}
-
-async function renderBlocks(title, blocks) {
-  const { PDFDocument, rgb, fontkit } = await loadPdfLibs()
-  const fontBytes = await loadFontBytes()
-  const pdf = await PDFDocument.create()
-  pdf.registerFontkit(fontkit)
-  const font = await pdf.embedFont(fontBytes, { subset: true })
-
-  const PAGE_W = 595.28
-  const PAGE_H = 841.89
-  const MARGIN = 48
-  const MAX_W = PAGE_W - MARGIN * 2
-  let page = pdf.addPage([PAGE_W, PAGE_H])
-  let y = PAGE_H - MARGIN
-
-  const write = (text, size, opts = {}) => {
-    const color = opts.color || [0.08, 0.08, 0.1]
-    const lines = wrapText(text, font, size, MAX_W - (opts.indent || 0))
-    for (const ln of lines) {
-      if (y - size < MARGIN) {
-        page = pdf.addPage([PAGE_W, PAGE_H])
-        y = PAGE_H - MARGIN
-      }
-      if (ln) {
-        page.drawText(ln, {
-          x: MARGIN + (opts.indent || 0),
-          y: y - size,
-          size,
-          font,
-          color: rgb(color[0], color[1], color[2]),
-        })
-      }
-      y -= size * 1.45
-    }
-    y -= opts.gap ?? 4
-  }
-
-  write(title, 18, { gap: 10 })
-  for (const b of blocks) {
-    if (b.t === 'h1') write(b.text, 14, { gap: 8 })
-    else if (b.t === 'h2') write(b.text, 12, { gap: 6 })
-    else if (b.t === 'p') write(b.text, b.muted ? 9.5 : 10.5, { color: b.muted ? [0.35, 0.35, 0.4] : [0.08, 0.08, 0.1], gap: 4 })
-    else if (b.t === 'bullet') write(`· ${b.text}`, 10, { indent: 8, gap: 3 })
-    else if (b.t === 'code') write(b.text, 9, { color: [0.2, 0.2, 0.25], indent: 6, gap: 4 })
-    else if (b.t === 'spacer') y -= 8
-  }
-  return Buffer.from(await pdf.save())
-}
-
-function findingBlocks(list) {
-  if (!list || !list.length) return [{ t: 'p', text: '本 Harness 未发现命中项。', muted: true }]
-  const out = []
-  for (const f of list) {
-    out.push({ t: 'h2', text: `[${f.sev || f.layer || '-'}] ${f.title}` })
-    out.push({
+function harnessMeta(result, role) {
+  const m = result.meta || {}
+  return [
+    {
       t: 'p',
-      text: `角色来源：${f.source || '规则'} · L${f.line || '-'} · ${f.cat || f.dim || ''} · ${f.verdict || ''}`,
-    })
-    if (f.snippet) out.push({ t: 'code', text: f.snippet })
-    out.push({ t: 'p', text: `原因：${f.why || ''}` })
-    if (f.fix) out.push({ t: 'p', text: `修复：${f.fix}` })
-    out.push({ t: 'spacer' })
-  }
-  return out
-}
-
-export function buildReportModels(result) {
-  const m = result.meta
-  const H = result.harnesses
-  const head = (role) => [
-    { t: 'p', text: `Harness 角色：${role.name}（${role.title}）`, muted: true },
-    { t: 'p', text: `职责：${role.mission}`, muted: true },
-    { t: 'p', text: `目标文件：${m.filename}`, muted: true },
-    { t: 'p', text: `生成时间：${m.generatedAt} · 规则 ${m.ruleVersion} · ${m.mode}`, muted: true },
+      text: `检测对象：${m.filename || '-'}　|　生成时间：${m.generatedAt || '-'}　|　引擎：${m.engine || 'AIHub Agent Orchestra'}`,
+      muted: true,
+    },
+    { t: 'p', text: `角色：${role?.name || ''}（${role?.title || ''}）`, muted: true },
     { t: 'spacer' },
   ]
+}
 
+export function buildHarnessDocModels(result) {
+  const H = result.harnesses
   return {
     regression: {
-      filename: '01-回归检测扫描漏洞报告.pdf',
-      title: '回归检测扫描漏洞报告',
-      blocks: [
-        ...head(H.regression.role),
-        { t: 'h1', text: '执行摘要' },
-        {
-          t: 'p',
-          text: `发现 ${H.regression.stats.total} 条（P0 ${H.regression.stats.p0 || 0} / P1 ${H.regression.stats.p1 || 0}）。${H.regression.llm.summary || ''}`,
-        },
-        ...(H.regression.llm.riskLevel ? [{ t: 'p', text: `风险等级：${H.regression.llm.riskLevel}` }] : []),
-        ...(H.regression.llm.reasoning ? [{ t: 'h1', text: '思考链' }, { t: 'p', text: H.regression.llm.reasoning }] : []),
-        { t: 'h1', text: '发现列表（规则 + Agent）' },
-        ...findingBlocks(H.regression.findings || []),
-      ],
-    },
-    smell: {
-      filename: '02-AI味检测报告.pdf',
-      title: 'AI 味检测报告',
-      blocks: [
-        ...head(H.smell.role),
-        { t: 'h1', text: '鉴定结论' },
-        {
-          t: 'p',
-          text: `AI 疑似度 ${H.smell.score} / 100 · ${H.smell.tier.label} · 证据强度 R=${H.smell.R}`,
-        },
-        ...(H.smell.llm.smellAdjust
-          ? [{ t: 'p', text: `鉴定官档位微调：${H.smell.llm.smellAdjust > 0 ? '+' : ''}${H.smell.llm.smellAdjust}` }]
-          : []),
-        ...(H.smell.llm.structureVerdict
-          ? [{ t: 'p', text: `结构节奏：${H.smell.llm.structureVerdict}` }]
-          : []),
-        { t: 'h1', text: '维度贡献' },
-        ...(H.smell.dimensions || []).map((d) => ({ t: 'bullet', text: `${d.label}：${d.score}（命中 ${d.hits}）` })),
-        { t: 'h1', text: 'AI 参与度信号（规则）' },
-        ...findingBlocks(H.smell.findings),
-        { t: 'h1', text: '鉴定官思考过程' },
-        { t: 'p', text: H.smell.llm.reasoning || H.smell.llm.error || '（无）' },
-      ],
+      nameBase: '01-回归检测扫描漏洞报告',
+      model: {
+        title: '回归检测扫描漏洞报告',
+        blocks: [
+          ...harnessMeta(result, H.regression.role),
+          { t: 'h1', text: '一、执行摘要' },
+          {
+            t: 'scorebox',
+            cards: [
+              { value: String(H.regression.stats?.total ?? 0), label: '发现总数' },
+              { value: String(H.regression.stats?.p0 ?? 0), label: 'P0' },
+              { value: String(H.regression.stats?.p1 ?? 0), label: 'P1' },
+            ],
+          },
+          { t: 'p', text: H.regression.llm?.summary || '', bold: true },
+          ...(H.regression.llm?.riskLevel
+            ? [{ t: 'p', text: `风险等级：${H.regression.llm.riskLevel}` }]
+            : []),
+          { t: 'h1', text: '二、发现表' },
+          ...findingTable(H.regression.findings || []),
+        ],
+      },
     },
     security: {
-      filename: '03-安全检查报告.pdf',
-      title: '安全检查报告',
-      blocks: [
-        ...head(H.security.role),
-        { t: 'h1', text: '执行摘要' },
-        { t: 'p', text: H.security.llm.summary || `安全相关发现 ${H.security.stats.total} 条。` },
-        ...(H.security.llm.attackSurface
-          ? [{ t: 'p', text: `攻击面：${H.security.llm.attackSurface}` }]
-          : []),
-        {
-          t: 'p',
-          text: `类别：安全 ${(H.security.byCat && H.security.byCat.security) || 0} · 越权 ${(H.security.byCat && H.security.byCat.authz) || 0}`,
-        },
-        ...(H.security.llm.reasoning ? [{ t: 'h1', text: '思考链' }, { t: 'p', text: H.security.llm.reasoning }] : []),
-        { t: 'h1', text: '发现列表（规则 + Agent）' },
-        ...findingBlocks(H.security.findings || []),
-      ],
+      nameBase: '03-安全检查报告',
+      model: {
+        title: '安全检查报告',
+        blocks: [
+          ...harnessMeta(result, H.security.role),
+          { t: 'h1', text: '一、执行摘要' },
+          {
+            t: 'scorebox',
+            cards: [
+              { value: String(H.security.stats?.total ?? 0), label: '安全发现' },
+              { value: String(H.security.byCat?.security ?? 0), label: 'security' },
+              { value: String(H.security.byCat?.authz ?? 0), label: 'authz' },
+            ],
+          },
+          { t: 'p', text: H.security.llm?.summary || '' },
+          ...(H.security.llm?.attackSurface
+            ? [{ t: 'p', text: `攻击面：${H.security.llm.attackSurface}` }]
+            : []),
+          { t: 'h1', text: '二、发现表' },
+          ...findingTable(H.security.findings || []),
+        ],
+      },
     },
     score: {
-      filename: '04-确定性代码评分报告.pdf',
-      title: '确定性代码评分报告',
-      blocks: [
-        ...head(H.score.role),
-        { t: 'h1', text: '综合评分（公式锁定，LLM 不改分）' },
-        {
-          t: 'p',
-          text: `质量分 ${H.score.quality} / 100 · 等级 ${H.score.grade}`,
-        },
-        {
-          t: 'p',
-          text: `扣分明细：缺陷 ${H.score.defectPenalty} · AI 痕迹加权 ${H.score.aiPenalty}`,
-        },
-        { t: 'h1', text: '分项得分' },
-        { t: 'bullet', text: `安全健壮性：${H.score.dims.security}` },
-        { t: 'bullet', text: `权限隔离：${H.score.dims.authz}` },
-        { t: 'bullet', text: `架构约定：${H.score.dims.architecture}` },
-        { t: 'bullet', text: `类型边界：${H.score.dims.boundary}` },
-        { t: 'bullet', text: `人类工程痕迹：${H.score.dims.aiHuman}` },
-        { t: 'h1', text: '评分官评语' },
-        { t: 'p', text: H.score.llm.narrative || H.score.llm.error || '（无）' },
-        ...(H.score.llm.priorities || []).map((p) => ({ t: 'bullet', text: p })),
-        { t: 'h1', text: '纳入计分的规则发现' },
-        ...findingBlocks(H.score.findings),
-      ],
+      nameBase: '04-确定性代码评分报告',
+      model: {
+        title: '确定性代码评分报告',
+        blocks: [
+          ...harnessMeta(result, H.score.role),
+          { t: 'h1', text: '一、综合评分' },
+          {
+            t: 'scorebox',
+            cards: [
+              { value: `${H.score.quality} / 100`, label: '质量分' },
+              { value: String(H.score.grade), label: '等级' },
+              { value: String(H.score.defectPenalty ?? 0), label: '缺陷扣分' },
+            ],
+          },
+          { t: 'h1', text: '二、分项占比表' },
+          {
+            t: 'table',
+            head: ['维度', '得分', '占比（归一）'],
+            rows: (() => {
+              const dims = H.score.dims || {}
+              const entries = Object.entries(dims)
+              const sum = entries.reduce((n, [, v]) => n + Number(v || 0), 0) || 1
+              return entries.map(([k, v]) => [k, String(v), `${Math.round((Number(v) / sum) * 100)}%`])
+            })(),
+          },
+          { t: 'h1', text: '三、评语' },
+          { t: 'p', text: H.score.llm?.narrative || '（无）', bold: true },
+          ...(H.score.llm?.priorities || []).map((p) => ({ t: 'bullet', text: p })),
+          { t: 'h1', text: '四、纳入计分的发现' },
+          ...findingTable(H.score.findings || []),
+        ],
+      },
     },
   }
 }
 
-export async function renderAllPdfs(result) {
-  const models = buildReportModels(result)
+export async function renderAllPdfs(result, opts = {}) {
+  const code = opts.code || ''
+  const filename = opts.filename || result.meta?.filename || 'snippet.ts'
   const files = []
-  for (const key of ['regression', 'smell', 'security', 'score']) {
-    const model = models[key]
-    const bytes = await renderBlocks(model.title, model.blocks)
-    files.push({ name: model.filename, bytes, key })
+
+  if (code.trim()) {
+    const plag = await renderPlagiarismArtifacts(code, {
+      filename,
+      generatedAt: result.meta?.generatedAt,
+      formats: ['pdf', 'html', 'md'],
+    })
+    for (const f of plag.files) files.push({ name: f.name, bytes: Buffer.from(f.bytes), key: f.key })
+    // sync smell harness numbers to deterministic engine if present
+    if (result.harnesses?.smell && plag.smell) {
+      result.harnesses.smell.score = plag.smell.score
+      result.harnesses.smell.tier = {
+        id: plag.smell.tier,
+        label: plag.smell.tierLabel,
+        tone: plag.smell.score >= 80 ? 'danger' : plag.smell.score >= 55 ? 'hot' : 'warn',
+      }
+      result.harnesses.smell.R = plag.smell.R
+      result.harnesses.smell.layers = plag.smell.layers
+      result.summary.smellScore = plag.smell.score
+      result.summary.smellTier = result.harnesses.smell.tier
+    }
+  } else if (result.harnesses?.smell) {
+    const model = buildSmellPlagiarismModel(
+      {
+        ruleVersion: result.meta?.ruleVersion || 'smell',
+        score: result.harnesses.smell.score,
+        tierLabel: result.harnesses.smell.tier?.label,
+        R: result.harnesses.smell.R,
+        layers: result.harnesses.smell.layers || { T0: 0, T1: 0, T2: 0, T3: 0, T4: 0, T5: 0 },
+        fingerprint: result.harnesses.smell.fingerprint || {},
+        evidence: (result.harnesses.smell.findings || []).map((f) => ({
+          layer: f.layer || f.sev || 'T2',
+          title: f.title,
+          weight: f.weight || 4,
+          kind: 'signal',
+          file: result.meta?.filename || 'snippet',
+          line: f.line || 1,
+          snippet: f.snippet || '',
+          note: f.why || '',
+        })),
+        perFile: [
+          {
+            file: result.meta?.filename || 'snippet',
+            lines: result.meta?.lines || 0,
+            suspectLines: (result.harnesses.smell.findings || []).length,
+            score: result.harnesses.smell.score,
+          },
+        ],
+        stats: {
+          files: 1,
+          lines: result.meta?.lines || 0,
+          signalHits: (result.harnesses.smell.findings || []).length,
+          antiHits: 0,
+        },
+      },
+      { name: result.meta?.filename },
+    )
+    for (const format of ['pdf', 'html', 'md']) {
+      const rendered = await renderDoc(model, format)
+      files.push({ name: `02-AI味检测报告.${rendered.ext}`, bytes: Buffer.from(rendered.bytes), key: 'smell' })
+    }
+  }
+
+  const harnesses = buildHarnessDocModels(result)
+  for (const [key, item] of Object.entries(harnesses)) {
+    for (const format of ['pdf', 'html', 'md']) {
+      const rendered = await renderDoc(item.model, format)
+      files.push({ name: `${item.nameBase}.${rendered.ext}`, bytes: Buffer.from(rendered.bytes), key })
+    }
   }
   return files
 }
 
 export function renderMarkdownReports(result) {
-  const models = buildReportModels(result)
+  const models = buildHarnessDocModels(result)
   const out = {}
-  for (const [key, model] of Object.entries(models)) {
-    const lines = [`# ${model.title}`, '']
-    for (const b of model.blocks) {
-      if (b.t === 'h1') lines.push(`## ${b.text}`, '')
-      else if (b.t === 'h2') lines.push(`### ${b.text}`, '')
-      else if (b.t === 'p') lines.push(b.text, '')
-      else if (b.t === 'bullet') lines.push(`- ${b.text}`)
-      else if (b.t === 'code') lines.push('```', b.text, '```', '')
-      else if (b.t === 'spacer') lines.push('')
-    }
-    out[key] = { name: model.filename.replace(/\.pdf$/i, '.md'), text: lines.join('\n') }
+  for (const [key, item] of Object.entries(models)) {
+    // async-less md only via renderDoc sync path
+    out[key] = { name: `${item.nameBase}.md`, model: item.model }
   }
   return out
 }
+
+export { buildSmellPlagiarismModel }
