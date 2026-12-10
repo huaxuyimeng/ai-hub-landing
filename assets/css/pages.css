@@ -33,18 +33,11 @@
 
 .hero__title {
   margin-bottom: var(--space-3);
-  /* 大号多彩流光：色带宽度令牌 + 不平铺 + 缓移。
-     带宽 --grad-band-text 决定「三行标题里同时能看到几个色相」；
-     时长 --grad-pan-dur 决定流动快慢。两者独立可调。 */
-  background-image: var(--grad-text);
-  background-size: var(--grad-band-text) 100%;
-  background-repeat: no-repeat;
-  background-position: 0% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: grad-pan var(--grad-pan-dur) var(--ease-breath) infinite alternate;
+  /* WorkBuddy 风：实色墨字，不用彩虹渐变标题 */
+  color: var(--ink-1);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
 }
 
 .hero__lead {
