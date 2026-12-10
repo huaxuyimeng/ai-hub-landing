@@ -68,7 +68,10 @@
             String(f.sev || f.layer || "p2").toLowerCase() +
             '">' +
             esc(f.sev || f.layer || "") +
-            '</span> <strong>' +
+            "</span> " +
+            (f.verdict === "doubted" ? '<span class="pill">存疑</span> ' : "") +
+            (f.source ? '<span class="pill">' + esc(f.source) + "</span> " : "") +
+            "<strong>" +
             esc(f.title) +
             '</strong><div class="muted">' +
             esc(f.why || "") +
