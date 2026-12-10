@@ -1,15 +1,36 @@
 #!/usr/bin/env node
 /**
- * 本地审查 API
- * POST /api/audit         同步 JSON
- * POST /api/audit-stream  SSE（思考链 / 工具调用）
+ * 本地审查：API + 静态页同端口（避免 Failed to fetch）
+ * GET  /*                  落地页静态资源
+ * POST /api/audit          同步 JSON
+ * POST /api/audit-stream   SSE（思考链 / 工具调用）
  */
 import { createServer } from 'node:http'
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { join, extname, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { runAuditPipeline, buildReportZip, writeResultToDesktop, getPublicCases } from '../lib/pack.mjs'
 import { resolveLlm } from '../lib/secrets.mjs'
 import { cloakEvent, cloakResult } from '../lib/publicize.mjs'
 
 const port = Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port') + 1] : 8791)
+const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json',
+}
 
 function send(res, status, body, headers = {}) {
   const data = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)
@@ -48,10 +69,35 @@ function publicResult(result) {
   }
 }
 
+function safeStaticPath(urlPath) {
+  let p = decodeURIComponent(urlPath.split('?')[0] || '/')
+  if (p === '/' || p === '') p = '/index.html'
+  if (p.endsWith('/')) p += 'index.html'
+  // /audit → audit.html
+  if (!extname(p) && existsSync(join(ROOT, p.slice(1) + '.html'))) p += '.html'
+  const full = normalize(join(ROOT, p.replace(/^\//, '')))
+  if (!full.startsWith(ROOT)) return null
+  return full
+}
+
+function serveStatic(req, res, url) {
+  const full = safeStaticPath(url.pathname)
+  if (!full || !existsSync(full) || !statSync(full).isFile()) {
+    return send(res, 404, { ok: false, error: 'not found' })
+  }
+  const ext = extname(full).toLowerCase()
+  const buf = readFileSync(full)
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=60',
+  })
+  res.end(buf)
+}
+
 async function handleAudit(body, req, { stream, res }) {
   const code = String(body.code || '')
   if (!code.trim()) throw new Error('code required')
-  // 对外固定走服务端编排；不接受客户端指定供应商/模型
   const llm = resolveLlm()
   const filename = body.filename || 'snippet.ts'
 
@@ -73,10 +119,10 @@ async function handleAudit(body, req, { stream, res }) {
 
   let desktop = null
   if (body.writeDesktop !== false) {
-    desktop = await writeResultToDesktop(result, { filename })
+    desktop = await writeResultToDesktop(result, { filename, code })
   }
 
-  const packed = await buildReportZip(result)
+  const packed = await buildReportZip(result, { code, filename })
   return {
     ok: true,
     result: publicResult(result),
@@ -97,6 +143,7 @@ const server = createServer(async (req, res) => {
       service: 'ai-audit-agent-sse',
       cases: getPublicCases().length,
       stream: '/api/audit-stream',
+      page: `http://127.0.0.1:${port}/audit.html`,
     })
   }
   if (req.method === 'GET' && url.pathname === '/api/audit/cases') {
@@ -112,7 +159,7 @@ const server = createServer(async (req, res) => {
       Connection: 'keep-alive',
       'Access-Control-Allow-Origin': '*',
     })
-    sseWrite(res, 'status', { message: '四 Agent 编排启动（思考链 + 工具调用）' })
+    sseWrite(res, 'status', { message: '四 Agent 串行编排启动…' })
     try {
       const out = await handleAudit(body, req, { stream: true, res })
       sseWrite(res, 'status', { message: '正在返回结果与报告包…' })
@@ -135,11 +182,15 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
+    return serveStatic(req, res, url)
+  }
+
   send(res, 404, { ok: false, error: 'not found' })
 })
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`[ai-audit-kit] four-agent SSE http://127.0.0.1:${port}`)
+  console.log(`[ai-audit-kit] http://127.0.0.1:${port}/audit.html`)
   console.log(`  POST /api/audit-stream`)
   console.log(`  POST /api/audit`)
 })

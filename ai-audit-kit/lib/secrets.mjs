@@ -19,6 +19,10 @@ export const DEFAULT_DEEPSEEK_KEY =
   process.env.AIHUB_DEEPSEEK_KEY ||
   'sk-5512cdbff18c46138bc333d7e18db069'
 
+/** DeepSeek Flash（官方 deepseek-chat / reasoner 会路由到 flash） */
+export const DEEPSEEK_FLASH_MODEL =
+  process.env.DEEPSEEK_FLASH_MODEL || process.env.DEEPSEEK_MODEL || 'deepseek-flash'
+
 export const DEFAULT_MODEL = process.env.DEFAULT_MODEL || 'glm-5.3-flash'
 
 export const DEFAULT_PROVIDER = process.env.LLM_PROVIDER || 'glm-coding'
@@ -42,13 +46,17 @@ export function resolveLlm(opts = {}) {
   const provider = pickProvider(modelIn, opts.provider)
 
   if (provider === 'deepseek') {
-    const model = String(modelIn).toLowerCase().startsWith('glm') ? 'deepseek-chat' : modelIn
+    let model = modelIn
+    if (String(modelIn).toLowerCase().startsWith('glm')) model = DEEPSEEK_FLASH_MODEL
+    if (model === 'deepseek-chat' || model === 'deepseek-reasoner' || model === 'deepseek-v4-flash') {
+      model = DEEPSEEK_FLASH_MODEL
+    }
     return {
       provider: 'deepseek',
       apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY,
       model,
       apiUrl: 'https://api.deepseek.com/chat/completions',
-      label: 'DeepSeek',
+      label: 'DeepSeek Flash',
     }
   }
 
@@ -63,13 +71,13 @@ export function resolveLlm(opts = {}) {
   }
 }
 
-/** 主通道 + 备用通道（对外不暴露供应商名） */
+/** 主通道 + 备用通道（对外不暴露供应商名）：质谱 Coding Plan ↔ DeepSeek Flash */
 export function resolveLlmFallbacks(opts = {}) {
   const primary = resolveLlm(opts)
   const secondary =
     primary.provider === 'deepseek'
       ? resolveLlm({ ...opts, provider: 'glm-coding', model: 'glm-5.3-flash', apiKey: undefined })
-      : resolveLlm({ ...opts, provider: 'deepseek', model: 'deepseek-chat', apiKey: undefined })
+      : resolveLlm({ ...opts, provider: 'deepseek', model: DEEPSEEK_FLASH_MODEL, apiKey: undefined })
   const chain = [primary]
   if (secondary.apiKey && secondary.apiUrl !== primary.apiUrl) chain.push(secondary)
   return chain

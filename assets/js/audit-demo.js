@@ -469,7 +469,12 @@
       }
       if (buf.trim()) parseSseChunk(buf + "\n\n", handleSseEvent);
     } catch (err) {
-      setStatus("API 失败：" + (err.message || err) + "。本机可先 npm run audit:serve", "err");
+      var msg = String(err && err.message ? err.message : err);
+      var tip =
+        "API 失败：" +
+        msg +
+        "。请本机执行 npm run audit:serve 后打开 http://127.0.0.1:8791/audit.html（同端口页面+接口，避免 Failed to fetch）";
+      setStatus(tip, "err");
       Object.keys(HARNESS_IDS).forEach(function (k) {
         setHarnessCard(HARNESS_IDS[k], "err", '<p class="muted">未完成</p>', "失败");
       });
