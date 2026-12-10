@@ -1,5 +1,5 @@
 {
-  "version": "landing-audit-2026-12-10.1",
+  "version": "landing-audit-2026-12-10.3",
   "smell": [
     {
       "id": "ai-gradient-text",
@@ -201,6 +201,83 @@
       "title": "直接 new PrismaClient",
       "why": "绕过用户隔离封装。",
       "fix": "createUserPrisma(ctx)。"
+    },
+    {
+      "id": "AUB-FE-001",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["regression", "security"],
+      "pattern": "\\.innerHTML\\s*\\+?=",
+      "flags": "",
+      "title": "XSS：innerHTML 拼接赋值",
+      "why": "用户可控数据进入 innerHTML 即形成存储型/反射型 XSS（前端页最高频漏洞入口）。",
+      "fix": "改用 textContent / 建立转义函数后再拼 HTML。"
+    },
+    {
+      "id": "AUB-FE-002",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["regression", "security"],
+      "pattern": "insertAdjacentHTML\\s*\\(|\\.outerHTML\\s*\\+?=",
+      "flags": "",
+      "title": "XSS：insertAdjacentHTML / outerHTML 写入",
+      "why": "与 innerHTML 同级的 HTML 注入入口。",
+      "fix": "改用 DOM API 或消毒。"
+    },
+    {
+      "id": "AUB-FE-003",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["regression", "security"],
+      "pattern": "document\\.write(ln)?\\s*\\(",
+      "flags": "",
+      "title": "XSS：document.write 动态写入",
+      "why": "可控字符串直写文档流，可执行脚本。",
+      "fix": "改用 DOM 创建节点。"
+    },
+    {
+      "id": "AUB-FE-101",
+      "cat": "security",
+      "sev": "P3",
+      "report": ["security"],
+      "pattern": "\\son(click|load|error|mouseover|submit|input)\\s*=",
+      "flags": "i",
+      "title": "内联事件处理器",
+      "why": "阻碍 CSP 加固，扩大注入执行面。",
+      "fix": "改用 addEventListener 绑定。"
+    },
+    {
+      "id": "AUB-FE-102",
+      "cat": "boundary",
+      "sev": "P3",
+      "report": ["security", "score"],
+      "pattern": "(?:window\\.)?localStorage\\.(getItem|setItem)",
+      "flags": "",
+      "title": "localStorage 数据未做结构校验（提示）",
+      "why": "被 XSS 或同源页面篡改后可注入恶意/超长字段，影响渲染与导出。",
+      "fix": "parse 后做字段级 schema 校验与长度截断。"
+    },
+    {
+      "id": "AUB-FE-104",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["regression", "security"],
+      "pattern": "innerHTML\\s*=\\s*[^;\\n]*(?:desc|remark|name|owner|phone|title|content|html|\\+)",
+      "flags": "i",
+      "title": "XSS：用户字段拼进 innerHTML",
+      "why": "表单/工单字段未经转义写入 HTML，形成存储型 XSS。",
+      "fix": "统一 escapeHtml，或只用 textContent。"
+    },
+    {
+      "id": "AUB-FE-103",
+      "cat": "security",
+      "sev": "P3",
+      "report": ["security"],
+      "pattern": "text/csv|data:text/csv",
+      "flags": "i",
+      "title": "前端导出 CSV（公式注入提示）",
+      "why": "以 = + - @ 开头的字段在 Excel 中会被当作公式执行。",
+      "fix": "导出前对首字符为 = + - @ 的字段加前缀或转义。"
     }
   ]
 }

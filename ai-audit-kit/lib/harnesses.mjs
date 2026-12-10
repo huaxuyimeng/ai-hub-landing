@@ -41,23 +41,35 @@ function tierOf(score) {
 function hitRules(code, rules) {
   const findings = []
   for (const rule of rules) {
-    const m = rule.re.exec(code)
-    if (!m) continue
-    findings.push({
-      id: rule.id,
-      cat: rule.cat || rule.dim || 'general',
-      sev: rule.sev || rule.layer || 'INFO',
-      layer: rule.layer,
-      dim: rule.dim,
-      title: rule.title,
-      why: rule.why,
-      fix: rule.fix || '',
-      weight: rule.w || 0,
-      line: lineOf(code, m.index),
-      snippet: String(m[0] || '').slice(0, 160),
-      source: '规则',
-      verdict: 'confirmed',
-    })
+    // 每次新建正则，避免 lastIndex 污染；尽量扫全文件多处命中
+    let re
+    try {
+      const flags = `${rule.flags || ''}${String(rule.flags || '').includes('g') ? '' : 'g'}`
+      re = new RegExp(rule.pattern, flags)
+    } catch {
+      continue
+    }
+    let m
+    let n = 0
+    while ((m = re.exec(code)) && n < 12) {
+      findings.push({
+        id: rule.id,
+        cat: rule.cat || rule.dim || 'general',
+        sev: rule.sev || rule.layer || 'INFO',
+        layer: rule.layer,
+        dim: rule.dim,
+        title: n === 0 ? rule.title : `${rule.title}（第 ${n + 1} 处）`,
+        why: rule.why,
+        fix: rule.fix || '',
+        weight: rule.w || 0,
+        line: lineOf(code, m.index),
+        snippet: String(m[0] || '').slice(0, 160),
+        source: '规则',
+        verdict: 'confirmed',
+      })
+      n += 1
+      if (!re.global) break
+    }
   }
   return findings
 }
@@ -118,24 +130,33 @@ function evidenceGate(code, finding) {
   const lines = code.split(/\r?\n/)
   const line = Number(finding.line) || 0
   const snip = String(finding.snippet || '').split(/\r?\n/)[0].trim()
-  if (!line || !snip) {
-    return { ...finding, verdict: 'rejected', evidence: 'unverified', sev: 'P3', note: '无行号/无原文，已驳回' }
-  }
-  // 禁止「假设未展示代码」类臆测：snippet 必须在全文出现
-  if (!code.includes(snip.slice(0, Math.min(24, snip.length)))) {
-    return { ...finding, verdict: 'rejected', evidence: 'not-in-source', sev: 'P3', note: '证据不在源码中，已驳回' }
-  }
-  const from = Math.max(0, line - 4)
-  const to = Math.min(lines.length, line + 3)
-  for (let i = from; i < to; i++) {
-    const cur = lines[i].trim()
-    if (cur === snip || cur.includes(snip.slice(0, Math.min(48, snip.length)))) {
-      return { ...finding, verdict: 'confirmed', evidence: 'ok' }
+  const needle = snip.slice(0, Math.min(32, snip.length))
+
+  // 无 snippet：若标题/原因提到的危险 API 确实在源码里，降为存疑保留；否则驳回
+  const sinkHint = /(innerHTML|insertAdjacentHTML|outerHTML|document\.write|eval\s*\(|localStorage|sessionStorage|\$queryRawUnsafe)/i
+  if (!snip) {
+    const blob = `${finding.title || ''} ${finding.why || ''}`
+    if (sinkHint.test(blob) && sinkHint.test(code)) {
+      return { ...finding, verdict: 'doubted', evidence: 'sink-present-no-snippet', sev: finding.sev === 'P0' ? 'P1' : finding.sev || 'P2', note: '危险 API 存在但缺原文行，降为存疑' }
     }
+    return { ...finding, verdict: 'rejected', evidence: 'unverified', note: '无原文证据，已驳回' }
   }
-  // 全文有片段但行号对不上 → 存疑封顶 P2
-  const sev = finding.sev === 'P0' || finding.sev === 'P1' ? 'P2' : finding.sev || 'P2'
-  return { ...finding, verdict: 'doubted', evidence: 'mismatch', sev, note: '行号未核对上，降为存疑' }
+
+  // snippet 在全文任意位置出现 → 确认（不因行号偏差误杀）
+  if (needle && code.includes(needle)) {
+    if (line > 0 && line <= lines.length) {
+      const from = Math.max(0, line - 5)
+      const to = Math.min(lines.length, line + 4)
+      for (let i = from; i < to; i++) {
+        if (lines[i].includes(needle)) return { ...finding, verdict: 'confirmed', evidence: 'ok' }
+      }
+      return { ...finding, verdict: 'confirmed', evidence: 'snippet-elsewhere', note: '原文存在，行号已校正为存证' }
+    }
+    return { ...finding, verdict: 'confirmed', evidence: 'snippet-ok' }
+  }
+
+  // 完全编造 → 驳回
+  return { ...finding, verdict: 'rejected', evidence: 'not-in-source', note: '证据不在源码中，已驳回' }
 }
 
 function keepFinding(f) {
@@ -145,10 +166,37 @@ function keepFinding(f) {
 function scoreFromFindings(findings) {
   const list = (findings || []).filter((f) => f.verdict === 'confirmed' || f.verdict === 'doubted')
   const weight = (f) => {
-    const base = f.sev === 'P0' ? 28 : f.sev === 'P1' ? 14 : f.sev === 'P2' ? 7 : 3
-    return f.verdict === 'doubted' ? Math.round(base * 0.45) : base
+    const base = f.sev === 'P0' ? 28 : f.sev === 'P1' ? 14 : f.sev === 'P2' ? 8 : 5
+    return f.verdict === 'doubted' ? Math.round(base * 0.55) : base
   }
-  return Math.min(85, list.reduce((s, f) => s + weight(f), 0))
+  // 多处同类命中也累计，避免「localStorage 用了十几次却只扣 3 分」
+  return Math.min(90, list.reduce((s, f) => s + weight(f), 0))
+}
+
+function listSinks(code) {
+  const specs = [
+    { re: /\.innerHTML\s*[+]?=/g, label: 'innerHTML 赋值' },
+    { re: /insertAdjacentHTML\s*\(/g, label: 'insertAdjacentHTML' },
+    { re: /\.outerHTML\s*[+]?=/g, label: 'outerHTML 赋值' },
+    { re: /document\.write(ln)?\s*\(/g, label: 'document.write' },
+    { re: /\beval\s*\(|new\s+Function\s*\(/g, label: 'eval/Function' },
+    { re: /localStorage\.(getItem|setItem)/g, label: 'localStorage 读写' },
+    { re: /sessionStorage\.(getItem|setItem)/g, label: 'sessionStorage 读写' },
+    { re: /\$queryRawUnsafe\s*\(/g, label: 'queryRawUnsafe' },
+  ]
+  const out = []
+  for (const s of specs) {
+    const re = new RegExp(s.re.source, s.re.flags)
+    let m
+    let c = 0
+    const lines = []
+    while ((m = re.exec(code)) && c < 8) {
+      lines.push(lineOf(code, m.index))
+      c += 1
+    }
+    if (c) out.push({ label: s.label, count: c, lines })
+  }
+  return out
 }
 
 /** ── H1 回归哨兵 ───────────────────────────────────────── */
@@ -308,21 +356,26 @@ async function harnessSecurity(code, ctx) {
   }
   const rules = ctx.audit.filter((r) => r.cat === 'security' || r.cat === 'authz' || (r.report || []).includes('security'))
   const ruleHits = hitRules(code, rules)
+  const sinks = listSinks(code)
 
   let llm = { enabled: false, findings: [], summary: '', usage: { input: 0, output: 0 } }
   try {
+    const sinkText = sinks.length
+      ? sinks.map((s) => `- ${s.label} ×${s.count}（行 ${s.lines.join(', ')}）`).join('\n')
+      : '（预扫描未检出常见危险 API；仍需检查权限/校验缺失）'
     const out = await chatJson({
       apiKey: ctx.apiKey,
       model: ctx.model,
       system: [
         `你是「${role.name}」。`,
         role.mission,
-        '铁律：snippet 必须是源码中真实存在的一行；禁止写「若渲染用 innerHTML」「本片段未展示但…」这类臆测。',
-        '看不到危险 API（innerHTML/eval/document.write/$queryRawUnsafe 等）就不要报对应漏洞。',
-        '输出 JSON：{"summary":"","attackSurface":"仅基于可见代码的攻击面","findings":[{"severity":"P0|P1|P2|P3","category":"security|authz","line":1,"snippet":"该行原文完整拷贝","title":"","reason":"","fix":"","exploitability":"high|medium|low"}]}',
-        '最多 10 条；没把握就 findings:[]。',
+        '优先围绕「预扫描危险 API」写发现；snippet 必须是源码真实一行。',
+        '禁止空口假设「如果用了 innerHTML」——预扫描没有就不要硬编 XSS。',
+        '若预扫描已有 localStorage / innerHTML，必须评估存储型 XSS / 缺校验，并给出真实行号。',
+        '输出 JSON：{"summary":"","attackSurface":"基于可见代码","findings":[{"severity":"P0|P1|P2|P3","category":"security|authz","line":1,"snippet":"该行原文完整拷贝","title":"","reason":"","fix":"","exploitability":"high|medium|low"}]}',
+        '最多 10 条。',
       ].join('\n'),
-      user: `规则命中：\n${ruleHits.map((f) => `- ${f.id} L${f.line} ${f.title}`).join('\n') || '（无）'}\n\n代码：\n\`\`\`\n${excerptForLlm(code)}\n\`\`\``,
+      user: `预扫描危险 API：\n${sinkText}\n\n规则命中：\n${ruleHits.map((f) => `- ${f.id} L${f.line} ${f.title}`).join('\n') || '（无）'}\n\n代码：\n\`\`\`\n${excerptForLlm(code, 36000)}\n\`\`\``,
     })
     const findings = (out.parsed.findings || [])
       .map((f, i) =>
@@ -383,7 +436,13 @@ async function harnessScore(code, ctx, siblings) {
   // 缺陷扣分吃 H1+H3（含 LLM 经证据门后的结果），不再只看本地正则
   const defectPenalty = scoreFromFindings(merged)
   const aiPenalty = Math.round(Math.min(30, smellScore * 0.3))
-  const quality = Math.max(0, Math.min(100, Math.round(100 - defectPenalty - aiPenalty)))
+  let quality = Math.max(0, Math.min(100, Math.round(100 - defectPenalty - aiPenalty)))
+  // 有确认级安全/回归发现时，禁止粉饰成 A
+  const hard = merged.filter((f) => f.verdict === 'confirmed' && (f.sev === 'P0' || f.sev === 'P1'))
+  const anySec = merged.filter((f) => f.verdict !== 'rejected')
+  if (hard.length && quality > 78) quality = 78
+  if (anySec.length >= 3 && quality > 88) quality = 88
+  if (anySec.length && quality >= 95) quality = 92
   let grade = 'A'
   if (quality < 90) grade = 'B'
   if (quality < 75) grade = 'C'
