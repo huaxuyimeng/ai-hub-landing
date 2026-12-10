@@ -1,5 +1,5 @@
 /* ============================================================
-   AIHub 落地站 · 代码审查 / AI 参与度 在线试玩（纯前端，零依赖）
+   AIHub 落地站 · 代码审查 / AI 参与度 在线体验（纯前端，零依赖）
    口径对齐 AIHub 主仓 smell/audit 的「可解释分层」，做演示级精简：
    - AI 参与度：T1~T5 信号加权 → 0~100 疑似度 + 四档
    - 多维检测：安全 / 越权 / 边界 / 架构 四类规则命中示意
@@ -164,7 +164,7 @@
             );
           })
           .join("")
-      : '<li class="muted">未命中演示级 AI 味信号（不等于生产引擎结论）。</li>';
+      : '<li class="muted">未命中公开体验规则集中的 AI 参与度信号（正式结论以主应用引擎为准）。</li>';
 
     auditEl.innerHTML = audit.findings.length
       ? audit.findings
@@ -176,7 +176,7 @@
             );
           })
           .join("")
-      : '<li class="muted">未命中演示级缺陷规则。可换「多维缺陷示例」样本试跑。</li>';
+      : '<li class="muted">未命中公开体验规则集中的缺陷规则。可切换「多维缺陷示例」样本再分析。</li>';
 
     var cats = audit.byCat;
     var catEl = el("audit-demo-cats");

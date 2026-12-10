@@ -1,8 +1,8 @@
-# AIHub · 公开落地站
+﻿# AIHub · 公开落地站
 
 > 公开演示站：GitHub Pages + Vercel Functions  
 > 在线访问：[https://huaxuyimeng.github.io/ai-hub-landing/](https://huaxuyimeng.github.io/ai-hub-landing/)  
-> 代码审查试玩：[https://huaxuyimeng.github.io/ai-hub-landing/audit.html](https://huaxuyimeng.github.io/ai-hub-landing/audit.html)  
+> 代码审查体验：[https://huaxuyimeng.github.io/ai-hub-landing/audit.html](https://huaxuyimeng.github.io/ai-hub-landing/audit.html)  
 > 完整项目仓库：https://github.com/huaxuyimeng/AI-Hub
 
 ---
