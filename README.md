@@ -7,9 +7,46 @@
 
 ---
 
+## 代码审查在线体验（四类 PDF 报告）
+
+落地页 `audit.html` 已接入 `ai-audit-kit`：
+
+1. 官方案例 / 粘贴代码 → 本地即时预览  
+2. 「正式分析并导出报告」→ `POST /api/audit`（确定性规则 + 可选 DeepSeek LLM）  
+3. 下载 ZIP（含四类 PDF），建议保存到桌面；本机 API 可直接写入桌面文件夹  
+
+四类报告：
+
+- `01-回归检测扫描漏洞报告.pdf`
+- `02-AI味检测报告.pdf`
+- `03-安全检查报告.pdf`
+- `04-确定性代码评分报告.pdf`
+
+本地一键导出到桌面：
+
+```bash
+npm install
+npm run audit:desktop
+# 或指定案例 / 文件
+node ai-audit-kit/scripts/export-desktop.mjs --case vulnApi --no-llm
+node ai-audit-kit/scripts/export-desktop.mjs --file path\to\code.ts --key sk-...
+```
+
+本地审查 API（供页面联调）：
+
+```bash
+npm run audit:serve
+# http://127.0.0.1:8791/api/audit
+```
+
+规则与案例：`ai-audit-kit/data/rules.json`、`ai-audit-kit/data/cases.json`。
+
+---
+
 ## 目录
 
 - [快速开始](#快速开始)
+- [代码审查在线体验（四类 PDF 报告）](#代码审查在线体验四类-pdf-报告)
 - [项目结构](#项目结构)
 - [本地开发](#本地开发)
 - [部署到 Vercel](#部署到-vercel)
@@ -48,9 +85,11 @@ ai-hub-landing/
 │   ├── _lib/kit.js                    共享任务执行器
 │   ├── health.js / history.js          状态查询
 │   ├── generate.js                    触发生成
+│   ├── audit.js                       代码审查 + 四类报告 ZIP
 │   ├── jobs/[id].js                   轮询任务状态
 │   ├── brief.js                       读取选稿
 │   └── download.js                    下载 PPTX / Markdown
+├── ai-audit-kit/                       代码审查：规则/案例/引擎/LLM/PDF
 ├── ai-news-kit/                        新闻采集 + 选稿 + 渲染流水线
 │   ├── scripts/
 │   │   ├── aggregate.mjs              10 源抓取

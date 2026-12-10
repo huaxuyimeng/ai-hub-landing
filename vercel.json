@@ -5,7 +5,8 @@
     "api/brief.js": { "maxDuration": 10, "memory": 1024 },
     "api/download.js": { "maxDuration": 10, "memory": 1024 },
     "api/generate.js": { "maxDuration": 300, "memory": 1024 },
-    "api/jobs/[id].js": { "maxDuration": 10, "memory": 1024 }
+    "api/jobs/[id].js": { "maxDuration": 10, "memory": 1024 },
+    "api/audit.js": { "maxDuration": 120, "memory": 1536 }
   },
   "headers": [
     {

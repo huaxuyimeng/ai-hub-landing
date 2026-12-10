@@ -1,0 +1,206 @@
+{
+  "version": "landing-audit-2026-12-10.1",
+  "smell": [
+    {
+      "id": "ai-gradient-text",
+      "layer": "T1",
+      "dim": "视觉样式",
+      "w": 8,
+      "pattern": "(bg-clip-text|background-clip\\s*:\\s*text).*gradient|gradient.*(bg-clip-text|background-clip)",
+      "flags": "i",
+      "title": "渐变文字标题",
+      "why": "落地页 AI 生成常见标题处理。"
+    },
+    {
+      "id": "ai-glass",
+      "layer": "T1",
+      "dim": "视觉样式",
+      "w": 4,
+      "pattern": "backdrop-filter\\s*:\\s*blur|backdrop-blur",
+      "flags": "i",
+      "title": "毛玻璃装饰",
+      "why": "非弹层场景滥用 blur 是模型审美塌陷信号。"
+    },
+    {
+      "id": "ai-purple-gradient",
+      "layer": "T1",
+      "dim": "视觉样式",
+      "w": 6,
+      "pattern": "from-(?:purple|violet|indigo).*to-(?:pink|fuchsia|purple)|#7[cC]3[aA][eE][dD]|#8[bB]5[cC][fF]6",
+      "flags": "i",
+      "title": "紫粉渐变主题",
+      "why": "生成式 UI 高频配色簇。"
+    },
+    {
+      "id": "ai-emoji-decor",
+      "layer": "T2",
+      "dim": "文案注释",
+      "w": 5,
+      "pattern": "[🚀✨🎯💡🔥⭐️🌟]",
+      "flags": "u",
+      "title": "Emoji 装饰",
+      "why": "工程界面里用 emoji 当图标，常见于生成文案。"
+    },
+    {
+      "id": "ai-lorem",
+      "layer": "T2",
+      "dim": "文案注释",
+      "w": 7,
+      "pattern": "lorem ipsum|革命性的一站式|赋能数字化转型|打造极致体验",
+      "flags": "i",
+      "title": "空洞营销文案",
+      "why": "模板化 slogan，缺少业务约束。"
+    },
+    {
+      "id": "ai-comment-noise",
+      "layer": "T2",
+      "dim": "文案注释",
+      "w": 4,
+      "pattern": "//\\s*(TODO: implement|This function|Here we|We need to|First, we|Now we|Finally, we)",
+      "flags": "i",
+      "title": "模板注释",
+      "why": "解释性空注释密度偏高。"
+    },
+    {
+      "id": "ai-generic-name",
+      "layer": "T4",
+      "dim": "命名结构",
+      "w": 3,
+      "pattern": "\\b(handleClick|doSomething|processData|myFunction|Component1)\\b",
+      "flags": "",
+      "title": "泛化命名",
+      "why": "缺少领域语义的占位命名。"
+    },
+    {
+      "id": "ai-hero-cta-stack",
+      "layer": "T3",
+      "dim": "结构复合",
+      "w": 6,
+      "pattern": "hero[\\s\\S]{0,200}(features|pricing)[\\s\\S]{0,200}(cta|get started|立即开始)",
+      "flags": "i",
+      "title": "Hero→Features→CTA 节奏",
+      "why": "落地页同构节奏是项目级 AI 打包指纹。"
+    },
+    {
+      "id": "anti-domain-term",
+      "layer": "T5",
+      "dim": "人工痕迹",
+      "w": -5,
+      "pattern": "\\b(tenantId|deletedAt|createUserPrisma|WBI|Pareto|tRPC)\\b",
+      "flags": "",
+      "title": "领域术语（反信号）",
+      "why": "真实工程痕迹会压低 AI 疑似度。"
+    },
+    {
+      "id": "anti-fixme",
+      "layer": "T5",
+      "dim": "人工痕迹",
+      "w": -4,
+      "pattern": "FIXME|hack|别动这段|我也不知道为啥",
+      "flags": "",
+      "title": "人工留坑（反信号）",
+      "why": "玩笑/临时补丁更像人手。"
+    }
+  ],
+  "audit": [
+    {
+      "id": "AUB-SEC-001",
+      "cat": "security",
+      "sev": "P0",
+      "report": ["regression", "security"],
+      "pattern": "\\$queryRawUnsafe\\s*\\(|query\\s*\\(\\s*[`'\"].*\\$\\{|SELECT\\s+.*'\\s*\\+|WHERE.*=\\s*'\\$\\{",
+      "flags": "i",
+      "title": "疑似字符串拼 SQL / 未参数化查询",
+      "why": "注入面：用户输入进入查询字符串。",
+      "fix": "参数化查询 / ORM。"
+    },
+    {
+      "id": "AUB-SEC-002",
+      "cat": "security",
+      "sev": "P0",
+      "report": ["regression", "security"],
+      "pattern": "\\beval\\s*\\(|new\\s+Function\\s*\\(",
+      "flags": "",
+      "title": "动态代码执行（eval / new Function）",
+      "why": "任意代码执行入口。",
+      "fix": "删除 eval；改用白名单解析。"
+    },
+    {
+      "id": "AUB-SEC-008",
+      "cat": "security",
+      "sev": "P0",
+      "report": ["regression", "security"],
+      "pattern": "(sk-[a-zA-Z0-9]{10,}|API_SECRET\\s*=\\s*[\"'][^\"']+[\"'])",
+      "flags": "",
+      "title": "硬编码密钥",
+      "why": "密钥进入仓库即泄露。",
+      "fix": "移入环境变量与密钥解析入口。"
+    },
+    {
+      "id": "AUB-SEC-010",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["security"],
+      "pattern": "process\\.env\\.[A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD)",
+      "flags": "",
+      "title": "敏感 env 直读",
+      "why": "密钥应经统一解析入口，禁止组件内直接读 env。",
+      "fix": "走 key-resolver / 服务端封装。"
+    },
+    {
+      "id": "AUB-SEC-003",
+      "cat": "security",
+      "sev": "P1",
+      "report": ["security"],
+      "pattern": "dangerouslySetInnerHTML",
+      "flags": "",
+      "title": "XSS：dangerouslySetInnerHTML",
+      "why": "未消毒 HTML 可导致 XSS。",
+      "fix": "消毒或改用文本节点。"
+    },
+    {
+      "id": "AUB-AUTHZ-101",
+      "cat": "authz",
+      "sev": "P1",
+      "report": ["regression", "security"],
+      "pattern": "findUnique\\(\\s*\\{\\s*where:\\s*\\{\\s*id:\\s*(req\\.|params\\.|input\\.)",
+      "flags": "i",
+      "title": "按 ID 直取缺归属校验",
+      "why": "越权风险：未绑定当前用户。",
+      "fix": "where 强制注入 userId。"
+    },
+    {
+      "id": "AUB-TXN-101",
+      "cat": "txn",
+      "sev": "P2",
+      "report": ["regression"],
+      "pattern": "findFirst[\\s\\S]{0,120}update\\(|\\.create\\([\\s\\S]{0,160}\\.create\\(",
+      "flags": "",
+      "title": "读后写 / 双写无事务提示",
+      "why": "并发下可能丢更新或不一致。",
+      "fix": "transaction / 原子更新。"
+    },
+    {
+      "id": "AUB-BOUND-ANY",
+      "cat": "boundary",
+      "sev": "P2",
+      "report": ["score"],
+      "pattern": ":\\s*any\\b|as any\\b",
+      "flags": "",
+      "title": "any 逃逸类型边界",
+      "why": "破坏端到端类型契约。",
+      "fix": "补齐 zod / 明确类型。"
+    },
+    {
+      "id": "AUB-ARCH-PRISMA",
+      "cat": "architecture",
+      "sev": "P1",
+      "report": ["regression", "score"],
+      "pattern": "new\\s+PrismaClient\\s*\\(",
+      "flags": "",
+      "title": "直接 new PrismaClient",
+      "why": "绕过用户隔离封装。",
+      "fix": "createUserPrisma(ctx)。"
+    }
+  ]
+}

@@ -1023,6 +1023,68 @@
   color: var(--accent, #be123c);
   background: rgba(190, 18, 60, 0.06);
 }
+.audit-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.audit-demo__status {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+}
+.audit-demo__status[data-state="busy"] { color: #B45309; }
+.audit-demo__status[data-state="ok"] { color: #047857; }
+.audit-demo__status[data-state="err"] { color: #BE123C; }
+.audit-demo__llm {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-sink);
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.audit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(16, 16, 24, 0.45);
+}
+.audit-modal__card {
+  width: min(440px, 100%);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.15rem 1.2rem 1.25rem;
+  box-shadow: 0 24px 60px rgba(16, 16, 24, 0.18);
+}
+.audit-modal__card h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+.audit-modal__card label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.audit-modal__card input,
+.audit-modal__card select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-sink);
+  color: var(--ink-1);
+}
 .audit-scorecard__num[data-tone="ok"] { color: #047857; }
 .audit-scorecard__num[data-tone="warn"] { color: #B45309; }
 .audit-scorecard__num[data-tone="hot"] { color: #C2410C; }

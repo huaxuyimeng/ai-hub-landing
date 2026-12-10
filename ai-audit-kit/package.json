@@ -1,0 +1,7 @@
+{
+  "name": "ai-audit-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIHub 代码审查公开体验：规则 + 案例 JSON + 确定性扫描 + LLM 辅助 + 四类 PDF 报告"
+}
