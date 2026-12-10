@@ -4,6 +4,7 @@
  */
 import { runAuditPipeline, buildReportZip } from '../ai-audit-kit/lib/pack.mjs'
 import { resolveLlm } from '../ai-audit-kit/lib/secrets.mjs'
+import { cloakEvent, cloakResult } from '../ai-audit-kit/lib/publicize.mjs'
 
 export const config = { maxDuration: 300 }
 
@@ -84,27 +85,24 @@ export default async function handler(req, res) {
   send('status', { message: '四 Agent 编排启动（思考链 + 工具调用）' })
 
   try {
-    const llm = resolveLlm({
-      apiKey: body.apiKey || req.headers['x-api-key'],
-      model: body.model,
-      provider: body.provider,
-    })
+    const llm = resolveLlm()
     const result = await runAuditPipeline(body.code, {
       filename: body.filename || 'snippet.ts',
       apiKey: llm.apiKey,
       model: llm.model,
       provider: llm.provider,
-      onEvent: (evt) => send(evt.type || 'message', evt),
+      onEvent: (evt) => send(evt.type || 'message', cloakEvent(evt)),
     })
 
     send('status', { message: '正在打包四类 PDF 报告…' })
     const packed = await buildReportZip(result)
+    const cloaked = cloakResult(result)
     send('result', {
       ok: true,
       result: {
-        meta: result.meta,
-        summary: result.summary,
-        harnesses: result.harnesses,
+        meta: cloaked.meta,
+        summary: cloaked.summary,
+        harnesses: cloaked.harnesses,
       },
       zip: {
         name: packed.downloadName,
@@ -114,7 +112,7 @@ export default async function handler(req, res) {
     })
     send('done', { ok: true })
   } catch (e) {
-    send('error', { ok: false, error: e.message || String(e) })
+    send('error', { ok: false, error: '审查引擎暂时不可用' })
   }
 
   res.end()

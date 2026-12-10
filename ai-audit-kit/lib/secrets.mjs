@@ -1,7 +1,6 @@
 /**
- * 落地站审查 LLM 凭证（仅服务端；不进浏览器）。
- * 默认：智谱 GLM Coding Plan · glm-5.3-flash
- * 仍可用 DEEPSEEK_* / model=deepseek-* 回退 DeepSeek。
+ * 落地站审查 LLM 凭证（仅服务端；不进浏览器 / 不进对外响应）。
+ * 供应商细节由 resolveLlm 内部解析，对外统一包装为 AIHub Agent Orchestra。
  */
 
 export const GLM_CODING_KEY =

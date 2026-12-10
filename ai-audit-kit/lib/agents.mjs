@@ -65,7 +65,7 @@ async function chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, 
       await sleep(700 * attempt)
       return chatWithTools({ apiUrl, apiKey, model, messages, tools, label }, attempt + 1)
     }
-    throw new Error(`${label || 'LLM'} HTTP ${res.status}: ${t.slice(0, 240)}`)
+    throw new Error(`审查引擎暂时不可用（${res.status}）`)
   }
   return res.json()
 }
@@ -95,12 +95,10 @@ async function runAgent(agentKey, ctx, opts = {}) {
   emit(onEvent, 'agent_start', {
     harness: agent.id,
     role: { id: agent.id, name: agent.name, title: agent.title, mission: agent.mission },
-    provider: llm.label,
-    model: llm.model,
   })
   emit(onEvent, 'thought', {
     harness: agent.id,
-    text: `开始深度研究（${llm.label} · ${llm.model}）：${agent.mission.slice(0, 80)}… 先规划工具调用。`,
+    text: `开始深度研究：${agent.mission.slice(0, 80)}… 先规划工具调用。`,
   })
 
   const messages = [
@@ -330,8 +328,7 @@ export async function runAgentOrchestra(code, opts = {}) {
     filename: ctx.filename,
     lines: ctx.lines.length,
     chars: ctx.code.length,
-    provider: llm.label,
-    model: llm.model,
+    engine: 'AIHub Agent Orchestra',
   })
 
   const [regression, smell, security] = await Promise.all([
@@ -445,8 +442,7 @@ export async function runAgentOrchestra(code, opts = {}) {
       lines: ctx.lines.length,
       chars: ctx.code.length,
       mode: 'four-agent+tools+sse',
-      provider: llm.label,
-      model: llm.model,
+      engine: 'AIHub Agent Orchestra',
     },
     harnesses: {
       regression: regression.result,

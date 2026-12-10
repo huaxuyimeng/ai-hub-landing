@@ -167,7 +167,7 @@ export function buildReportModels(result) {
           text: `AI 疑似度 ${H.smell.score} / 100 · ${H.smell.tier.label} · 证据强度 R=${H.smell.R}`,
         },
         ...(H.smell.llm.smellAdjust
-          ? [{ t: 'p', text: `LLM 档位微调：${H.smell.llm.smellAdjust > 0 ? '+' : ''}${H.smell.llm.smellAdjust}` }]
+          ? [{ t: 'p', text: `鉴定官档位微调：${H.smell.llm.smellAdjust > 0 ? '+' : ''}${H.smell.llm.smellAdjust}` }]
           : []),
         ...(H.smell.llm.structureVerdict
           ? [{ t: 'p', text: `结构节奏：${H.smell.llm.structureVerdict}` }]

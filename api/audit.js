@@ -1,9 +1,10 @@
 /**
  * api/audit.js — POST /api/audit
- * 四 Agent + 内置智谱 GLM Coding Plan（glm-5.3-flash）→ 四类 PDF ZIP
+ * 四 Agent 编排 → 四类 PDF ZIP（底层模型对外不暴露）
  */
 import { runAuditPipeline, buildReportZip, getPublicCases } from '../ai-audit-kit/lib/pack.mjs'
 import { resolveLlm } from '../ai-audit-kit/lib/secrets.mjs'
+import { cloakResult } from '../ai-audit-kit/lib/publicize.mjs'
 
 export const config = { maxDuration: 300 }
 
@@ -34,10 +35,11 @@ async function readBody(req) {
 }
 
 function publicResult(result) {
+  const cloaked = cloakResult(result)
   return {
-    meta: result.meta,
-    summary: result.summary,
-    harnesses: result.harnesses,
+    meta: cloaked.meta,
+    summary: cloaked.summary,
+    harnesses: cloaked.harnesses,
   }
 }
 
@@ -87,11 +89,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const llm = resolveLlm({
-      apiKey: body.apiKey || req.headers['x-api-key'],
-      model: body.model,
-      provider: body.provider,
-    })
+    const llm = resolveLlm()
     const result = await runAuditPipeline(code, {
       filename: body.filename || 'snippet.ts',
       apiKey: llm.apiKey,

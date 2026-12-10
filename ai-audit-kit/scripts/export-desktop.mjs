@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 四 Agent 全跑 + GLM Coding Plan → 桌面文件夹四份 PDF
+ * 四 Agent 全跑 → 桌面文件夹四份 PDF
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -31,7 +31,7 @@ if (file) {
   console.log(`[export-desktop] 案例：${c.label} (${c.id})`)
 }
 
-console.log(`[export-desktop] 启动四 Agent + ${llm.label}（${model}）…`)
+console.log(`[export-desktop] 启动四 Agent 编排…`)
 const out = await exportToDesktop(code, { filename, apiKey, model, provider: llm.provider })
 const S = out.result.summary
 const H = out.result.harnesses

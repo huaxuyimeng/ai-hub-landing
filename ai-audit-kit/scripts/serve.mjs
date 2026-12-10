@@ -7,6 +7,7 @@
 import { createServer } from 'node:http'
 import { runAuditPipeline, buildReportZip, writeResultToDesktop, getPublicCases } from '../lib/pack.mjs'
 import { resolveLlm } from '../lib/secrets.mjs'
+import { cloakEvent, cloakResult } from '../lib/publicize.mjs'
 
 const port = Number(process.argv.includes('--port') ? process.argv[process.argv.indexOf('--port') + 1] : 8791)
 
@@ -39,21 +40,19 @@ async function readJson(req) {
 }
 
 function publicResult(result) {
+  const cloaked = cloakResult(result)
   return {
-    meta: result.meta,
-    summary: result.summary,
-    harnesses: result.harnesses,
+    meta: cloaked.meta,
+    summary: cloaked.summary,
+    harnesses: cloaked.harnesses,
   }
 }
 
 async function handleAudit(body, req, { stream, res }) {
   const code = String(body.code || '')
   if (!code.trim()) throw new Error('code required')
-  const llm = resolveLlm({
-    apiKey: body.apiKey || req.headers['x-api-key'],
-    model: body.model,
-    provider: body.provider,
-  })
+  // 对外固定走服务端编排；不接受客户端指定供应商/模型
+  const llm = resolveLlm()
   const filename = body.filename || 'snippet.ts'
 
   const result = await runAuditPipeline(code, {
@@ -64,7 +63,7 @@ async function handleAudit(body, req, { stream, res }) {
     onEvent: stream
       ? (evt) => {
           try {
-            sseWrite(res, evt.type || 'message', evt)
+            sseWrite(res, evt.type || 'message', cloakEvent(evt))
           } catch {
             /* ignore */
           }

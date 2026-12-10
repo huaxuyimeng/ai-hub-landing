@@ -98,7 +98,7 @@ async function chatJson({ apiKey, model, system, user, provider }, attempt = 1) 
       await new Promise((r) => setTimeout(r, 600 * attempt))
       return chatJson({ apiKey, model, system, user, provider }, attempt + 1)
     }
-    throw new Error(`${llm.label} HTTP ${res.status}: ${t.slice(0, 240)}`)
+    throw new Error(`审查引擎暂时不可用（${res.status}）`)
   }
   const json = await res.json()
   const raw = json.choices?.[0]?.message?.content || '{}'
@@ -556,8 +556,7 @@ export async function runFourHarnesses(code, opts = {}) {
       lines: code.split(/\r?\n/).length,
       chars: code.length,
       mode: 'four-harness+llm',
-      provider: llm.label,
-      model: llm.model,
+      engine: 'AIHub Agent Orchestra',
     },
     harnesses: {
       regression,
