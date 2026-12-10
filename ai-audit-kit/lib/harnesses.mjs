@@ -540,12 +540,10 @@ export async function runFourHarnesses(code, opts = {}) {
     throw new Error('code required')
   }
 
-  // H1/H2/H3 并行；H4 依赖前三者摘要
-  const [regression, smell, security] = await Promise.all([
-    harnessRegression(code, ctx),
-    harnessSmell(code, ctx),
-    harnessSecurity(code, ctx),
-  ])
+  // 四 Harness 串行：一个完成再开下一个
+  const regression = await harnessRegression(code, ctx)
+  const smell = await harnessSmell(code, ctx)
+  const security = await harnessSecurity(code, ctx)
   const score = await harnessScore(code, ctx, { regression, smell, security })
 
   return {

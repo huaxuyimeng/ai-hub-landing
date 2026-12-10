@@ -299,14 +299,17 @@
 
   function resetTimelines() {
     timelines = { regression: [], smell: [], security: [], score: [] };
-    Object.keys(HARNESS_IDS).forEach(function (k) {
+    var order = ["regression", "smell", "security", "score"];
+    order.forEach(function (k, i) {
       setHarnessCard(
         HARNESS_IDS[k],
-        "busy",
-        '<div data-harness-live></div><p class="muted">Agent 待命，等待 SSE 事件…</p>',
+        "idle",
+        '<div data-harness-live></div><p class="muted">排队中 · 第 ' + (i + 1) + " 位，前序 Agent 完成后启动</p>",
         "排队中…",
         false,
       );
+      var card = el(HARNESS_IDS[k]);
+      if (card) setHarnessOpen(card, false);
     });
   }
 
@@ -334,12 +337,18 @@
       return;
     }
     if (eventName === "orchestra_start") {
-      setStatus("编排启动 · " + (data.lines || "?") + " 行", "busy");
+      setStatus("串行编排 · " + (data.lines || "?") + " 行 · 一个 Agent 完成后再开下一个", "busy");
       return;
     }
     if (eventName === "agent_start" && data.harness) {
       pushTrace(data.harness, "start", (data.role && data.role.name ? data.role.name : data.harness) + " Agent 启动");
-      setHarnessOpen(el(HARNESS_IDS[data.harness]), true);
+      var startCard = el(HARNESS_IDS[data.harness]);
+      if (startCard) {
+        startCard.setAttribute("data-status", "busy");
+        setHarnessOpen(startCard, true);
+        var sum = startCard.querySelector("[data-harness-summary]");
+        if (sum) sum.textContent = "推理中…";
+      }
       return;
     }
     if (eventName === "thought" && data.harness) {
@@ -358,8 +367,10 @@
       pushTrace(data.harness, "thought", "完成 · " + (data.summary || ""));
       var card = el(HARNESS_IDS[data.harness]);
       if (card) {
+        card.setAttribute("data-status", "done");
         var summary = card.querySelector("[data-harness-summary]");
         if (summary) summary.textContent = data.summary || "完成";
+        setHarnessOpen(card, false);
       }
       return;
     }

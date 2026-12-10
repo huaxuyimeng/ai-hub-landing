@@ -112,7 +112,13 @@ export default async function handler(req, res) {
     })
     send('done', { ok: true })
   } catch (e) {
-    send('error', { ok: false, error: '审查引擎暂时不可用' })
+    const msg = String(e && e.message ? e.message : e)
+    const safe =
+      /审查引擎|超时|timeout|429|503|502|ECONN|fetch failed|abort/i.test(msg)
+        ? msg.slice(0, 160)
+        : '审查流程中断，请稍后重试'
+    console.error('[audit-stream]', msg)
+    send('error', { ok: false, error: safe })
   }
 
   res.end()

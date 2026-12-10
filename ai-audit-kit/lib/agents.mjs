@@ -316,7 +316,8 @@ function normalizeAgentResult(agent, final, ctx) {
 }
 
 /**
- * 编排：H1/H2/H3 可并行；H4 依赖前三者 findings
+ * 编排：四 Agent 串行（一个完成再开下一个）
+ * H1 回归 → H2 AI 味 → H3 安全 → H4 评分
  */
 export async function runAgentOrchestra(code, opts = {}) {
   const ctx = createToolContext(code, opts.filename || 'snippet.ts')
@@ -329,14 +330,19 @@ export async function runAgentOrchestra(code, opts = {}) {
     lines: ctx.lines.length,
     chars: ctx.code.length,
     engine: 'AIHub Agent Orchestra',
+    mode: 'sequential',
   })
 
-  const [regression, smell, security] = await Promise.all([
-    runAgent('regression', ctx, shared),
-    runAgent('smell', ctx, shared),
-    runAgent('security', ctx, shared),
-  ])
+  emit(onEvent, 'status', { message: '① 回归哨兵启动…' })
+  const regression = await runAgent('regression', ctx, shared)
 
+  emit(onEvent, 'status', { message: '① 完成 · ② AI 鉴定官启动…' })
+  const smell = await runAgent('smell', ctx, shared)
+
+  emit(onEvent, 'status', { message: '② 完成 · ③ 安全官启动…' })
+  const security = await runAgent('security', ctx, shared)
+
+  emit(onEvent, 'status', { message: '③ 完成 · ④ 评分官汇总…' })
   // 给评分官注入前序 findings
   emit(onEvent, 'thought', {
     harness: 'score',
