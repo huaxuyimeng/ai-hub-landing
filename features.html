@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>AIHub · 功能详解：六大模块，一套工作台</title>
-  <meta name="description" content="AIHub 六大模块逐模块拆解（含真实运行截图）：AI 新闻聚合（34 源）、AI 模型排行（帕累托前沿）、B 站追踪、AI 早报 PPT、AI 对话（多 Provider）、清理中心。" />
+  <meta name="description" content="AIHub 模块逐模块拆解：代码审查、AI 新闻聚合、模型排行、AI 早报 PPT、AI 对话、清理中心。" />
   <meta name="author" content="AIHub" />
   <meta name="theme-color" content="#ffffff" />
   <meta property="og:type" content="website" />
@@ -286,45 +286,6 @@
       </div>
     </section>
 
-    <!-- S4 模块三：B 站 UP 主追踪 -->
-    <section class="section" id="bilibili">
-      <div class="container split">
-        <div class="split__body">
-          <div class="card__num">MODULE 03 — WBI SIGN</div>
-          <h2>B 站生态追踪 — 抗风控，不丢数据</h2>
-          <div class="split__list">
-            <div class="split__item">
-              <h3>wbi 官方签名 1:1 复刻</h3>
-              <p>mixin key 缓存，请求合规稳定，无需登录 Cookie。</p>
-            </div>
-            <div class="split__item">
-              <h3>风控指数退避 + 写保护合并</h3>
-              <p>命中风控自动退避；逐 UP 主合并，抓挂不丢旧数据。</p>
-            </div>
-            <div class="split__item">
-              <h3>字幕抓取</h3>
-              <p>字幕提取带 SSRF 域名白名单，安全拿到视频内容。</p>
-            </div>
-          </div>
-        </div>
-        <div class="split__media">
-          <figure class="shot">
-            <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/news · B 站资讯</span></div>
-              <img class="shot__img" src="assets/screenshots/03-bilibili.png" srcset="assets/screenshots/03-bilibili-720.png 720w, assets/screenshots/03-bilibili.png 1440w" sizes="(max-width: 768px) 92vw, 560px" alt="B 站 UP 主追踪真实截图：7 位 UP 主的订阅列表与视频数统计" width="1440" height="900" loading="lazy" />
-            </div>
-            <figcaption class="shot__body">
-              <div>
-                <div class="shot__title">B 站 UP 主追踪</div>
-                <div class="shot__desc">7 位 UP 主 · 15 条视频 · 27 条资讯（真实运行截图）</div>
-              </div>
-              <span class="shot__tag">/news · B站资讯</span>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
     <!-- S5 模块四：AI 早报 PPT -->
     <section class="section section--subtle" id="briefing">
       <div class="container split split--57 split--reverse">
@@ -471,9 +432,9 @@
             <p class="card__text">对话与排行共享同一套模型白名单与实时价格表。</p>
           </article>
           <article class="card reveal">
-            <div class="card__num">UP 主 → 新闻流</div>
-            <h3 class="card__title card__title--sm">视频转资讯</h3>
-            <p class="card__text">B 站动态合并进新闻流，成为早报素材的一部分。</p>
+            <div class="card__num">排行 → 早报</div>
+            <h3 class="card__title card__title--sm">价格异动入报</h3>
+            <p class="card__text">排行扫描到的降价 / 新模型，可自动进入早报素材池。</p>
           </article>
           <article class="card reveal">
             <div class="card__num">跨模块检索</div>
@@ -541,7 +502,7 @@
               </div>
               <div class="scenario__a">
                 <span class="scenario__avatar scenario__avatar--ai">AI</span>
-                <p>跨新闻 / 排行 / B 站三库语义检索：命中 <strong>23 条新闻</strong>(A 级 6 条)、<strong>3 个模型</strong>(含 Claude 4 系列)、<strong>4 个 B 站 UP 主视频</strong>。</p>
+                <p>跨新闻 / 排行语义检索：命中 <strong>23 条新闻</strong>(A 级 6 条)、<strong>3 个模型</strong>(含 Claude 4 系列)。</p>
                 <div class="scenario__meta">
                   <span class="scenario__chip">23 条新闻</span>
                   <span class="scenario__chip">3 个模型</span>
