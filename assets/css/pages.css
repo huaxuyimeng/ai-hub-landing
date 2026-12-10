@@ -1166,6 +1166,50 @@
   color: var(--ink-2);
   margin: 0.55rem 0 0.35rem;
 }
+.audit-trace {
+  margin: 0.55rem 0 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(22, 22, 31, 0.03);
+  border: 1px dashed var(--line);
+}
+.audit-trace__title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin-bottom: 0.35rem;
+}
+.audit-trace__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  max-height: 180px;
+  overflow: auto;
+}
+.audit-trace__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.audit-trace__kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+.audit-trace__item--thought .audit-trace__kind { color: #B45309; background: rgba(180,83,9,.1); }
+.audit-trace__item--tool_call .audit-trace__kind { color: #1D4ED8; background: rgba(29,78,216,.1); }
+.audit-trace__item--tool_result .audit-trace__kind { color: #047857; background: rgba(4,120,87,.1); }
+.audit-trace__item--start .audit-trace__kind { color: #be123c; background: rgba(190,18,60,.1); }
 @media (max-width: 640px) {
   .audit-harness__toggle {
     grid-template-columns: auto 1fr auto;

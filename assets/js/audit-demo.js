@@ -1,7 +1,6 @@
 /* ============================================================
-   AIHub · 四套 Harness 在线体验
+   AIHub · 四 Agent 在线体验（SSE 思考链 + 工具调用）
    H1 回归哨兵 / H2 AI鉴定官 / H3 安全官 / H4 评分官
-   正式分析走 API（服务端内置 DeepSeek），导出四类 PDF
    ============================================================ */
 (function () {
   "use strict";
@@ -11,8 +10,16 @@
     prodApi: "https://ai-hub-landing.vercel.app",
   };
 
+  var HARNESS_IDS = {
+    regression: "harness-regression",
+    smell: "harness-smell",
+    security: "harness-security",
+    score: "harness-score",
+  };
+
   var lastZip = null;
   var currentFilename = "snippet.ts";
+  var timelines = { regression: [], smell: [], security: [], score: [] };
 
   function el(id) {
     return document.getElementById(id);
@@ -52,19 +59,6 @@
     }
   }
 
-  function setHarnessCard(id, state, bodyHtml, summaryText) {
-    var card = el(id);
-    if (!card) return;
-    card.setAttribute("data-state", state || "idle");
-    var body = card.querySelector("[data-harness-body]");
-    var summary = card.querySelector("[data-harness-summary]");
-    if (body && bodyHtml != null) body.innerHTML = bodyHtml;
-    if (summary && summaryText != null) summary.textContent = summaryText;
-    // 分析完成后默认折叠，避免四块报告把页面拉很长
-    if (state === "done" || state === "err" || state === "idle") setHarnessOpen(card, false);
-    if (state === "busy") setHarnessOpen(card, false);
-  }
-
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -81,7 +75,7 @@
         .slice(0, 8)
         .map(function (f) {
           return (
-            "<li><span class=\"pill pill--" +
+            '<li><span class="pill pill--' +
             String(f.sev || f.layer || "p2").toLowerCase() +
             '">' +
             esc(f.sev || f.layer || "") +
@@ -101,6 +95,62 @@
     );
   }
 
+  function timelineHtml(harness) {
+    var items = timelines[harness] || [];
+    if (!items.length) return "";
+    return (
+      '<div class="audit-trace"><div class="audit-trace__title">思考链 / 工具调用</div><ul class="audit-trace__list">' +
+      items
+        .slice(-40)
+        .map(function (it) {
+          return (
+            '<li class="audit-trace__item audit-trace__item--' +
+            esc(it.kind) +
+            '"><span class="audit-trace__kind">' +
+            esc(it.kindLabel) +
+            "</span><span>" +
+            esc(it.text) +
+            "</span></li>"
+          );
+        })
+        .join("") +
+      "</ul></div>"
+    );
+  }
+
+  function pushTrace(harness, kind, text) {
+    if (!timelines[harness]) timelines[harness] = [];
+    var kindLabel =
+      kind === "thought" ? "思考" : kind === "tool_call" ? "工具" : kind === "tool_result" ? "结果" : kind === "start" ? "启动" : "事件";
+    timelines[harness].push({ kind: kind, kindLabel: kindLabel, text: text });
+    var card = el(HARNESS_IDS[harness]);
+    if (!card) return;
+    var body = card.querySelector("[data-harness-body]");
+    var live = card.querySelector("[data-harness-live]");
+    if (!live && body) {
+      live = document.createElement("div");
+      live.setAttribute("data-harness-live", "");
+      body.insertBefore(live, body.firstChild);
+    }
+    if (live) live.innerHTML = timelineHtml(harness);
+    var summary = card.querySelector("[data-harness-summary]");
+    if (summary && kind === "thought") summary.textContent = "推理中…";
+    if (summary && kind === "tool_call") summary.textContent = "调用工具…";
+    card.setAttribute("data-state", "busy");
+  }
+
+  function setHarnessCard(id, state, bodyHtml, summaryText, keepOpen) {
+    var card = el(id);
+    if (!card) return;
+    card.setAttribute("data-state", state || "idle");
+    var body = card.querySelector("[data-harness-body]");
+    var summary = card.querySelector("[data-harness-summary]");
+    if (body && bodyHtml != null) body.innerHTML = bodyHtml;
+    if (summary && summaryText != null) summary.textContent = summaryText;
+    if (state === "busy") setHarnessOpen(card, !!keepOpen);
+    else setHarnessOpen(card, false);
+  }
+
   function renderResult(result) {
     var H = result.harnesses || {};
     var sum = result.summary || {};
@@ -111,50 +161,48 @@
     var gradeEl = el("audit-demo-grade");
     var metaEl = el("audit-demo-meta");
     if (scoreEl) {
-      scoreEl.textContent = String(sum.smellScore != null ? sum.smellScore : H.smell && H.smell.score != null ? H.smell.score : "—");
-      var tone = (sum.smellTier && sum.smellTier.tone) || (H.smell && H.smell.tier && H.smell.tier.tone) || "warn";
-      scoreEl.dataset.tone = tone;
+      scoreEl.textContent = String(sum.smellScore != null ? sum.smellScore : "—");
+      scoreEl.dataset.tone = (sum.smellTier && sum.smellTier.tone) || "warn";
     }
     if (tierEl) {
-      var label = (sum.smellTier && sum.smellTier.label) || (H.smell && H.smell.tier && H.smell.tier.label) || "—";
-      tierEl.textContent = label;
-      tierEl.dataset.tone = (sum.smellTier && sum.smellTier.tone) || (H.smell && H.smell.tier && H.smell.tier.tone) || "";
+      tierEl.textContent = (sum.smellTier && sum.smellTier.label) || "—";
+      tierEl.dataset.tone = (sum.smellTier && sum.smellTier.tone) || "";
     }
     if (gradeEl) {
       gradeEl.hidden = false;
-      gradeEl.textContent = "确定性评分 " + (sum.grade || H.score && H.score.grade || "—") + " · " + (sum.quality != null ? sum.quality : H.score && H.score.quality);
+      gradeEl.textContent = "确定性评分 " + (sum.grade || "—") + " · " + (sum.quality != null ? sum.quality : "—");
     }
     if (metaEl) {
       metaEl.textContent =
         (meta.lines || "—") +
         " 行 · " +
         (meta.chars || "—") +
-        " 字符 · 四套 Harness + DeepSeek · 回归 " +
+        " 字符 · 四 Agent + 工具调用 · 回归 " +
         (sum.regressionTotal != null ? sum.regressionTotal : "—") +
         " · 安全 " +
         (sum.securityTotal != null ? sum.securityTotal : "—");
     }
 
-    // H1
     if (H.regression) {
       setHarnessCard(
         "harness-regression",
         "done",
-        '<div class="audit-harness__meta">' +
+        timelineHtml("regression") +
+          '<div class="audit-harness__meta">' +
           esc(H.regression.role.name) +
           " · 发现 " +
           H.regression.stats.total +
-          " · " +
-          (H.regression.llm.enabled ? "LLM 已审" : "LLM 失败") +
-          (H.regression.llm.riskLevel ? " · 风险 " + esc(H.regression.llm.riskLevel) : "") +
+          (H.regression.llm && H.regression.llm.riskLevel ? " · 风险 " + esc(H.regression.llm.riskLevel) : "") +
           "</div>" +
-          (H.regression.llm.summary ? '<p class="muted">' + esc(H.regression.llm.summary) + "</p>" : "") +
+          (H.regression.llm && H.regression.llm.reasoning
+            ? '<p class="muted"><strong>思考链：</strong>' + esc(H.regression.llm.reasoning).slice(0, 400) + "</p>"
+            : "") +
+          (H.regression.llm && H.regression.llm.summary ? '<p class="muted">' + esc(H.regression.llm.summary) + "</p>" : "") +
           findingsHtml(H.regression.findings, "回归哨兵未发现高危项"),
-        "发现 " + H.regression.stats.total + (H.regression.llm.riskLevel ? " · " + H.regression.llm.riskLevel : ""),
+        "发现 " + H.regression.stats.total + (H.regression.llm && H.regression.llm.riskLevel ? " · " + H.regression.llm.riskLevel : ""),
       );
     }
 
-    // H2
     if (H.smell) {
       var dimHtml = (H.smell.dimensions || [])
         .map(function (d) {
@@ -172,17 +220,15 @@
       setHarnessCard(
         "harness-smell",
         "done",
-        '<div class="audit-harness__meta">' +
-          esc(H.smell.role.name) +
-          " · 疑似度 " +
+        timelineHtml("smell") +
+          '<div class="audit-harness__meta">疑似度 ' +
           H.smell.score +
           " · R=" +
           H.smell.R +
-          " · " +
-          (H.smell.llm.enabled ? "LLM 已审" : "LLM 失败") +
           "</div>" +
-          (H.smell.llm.structureVerdict ? '<p class="muted">结构：' + esc(H.smell.llm.structureVerdict) + "</p>" : "") +
-          (H.smell.llm.reasoning ? '<p class="muted">' + esc(H.smell.llm.reasoning).slice(0, 280) + "</p>" : "") +
+          (H.smell.llm && H.smell.llm.reasoning
+            ? '<p class="muted"><strong>思考链：</strong>' + esc(H.smell.llm.reasoning).slice(0, 400) + "</p>"
+            : "") +
           '<div class="audit-dims">' +
           dimHtml +
           "</div>" +
@@ -191,45 +237,41 @@
       );
     }
 
-    // H3
     if (H.security) {
       var cats = H.security.byCat || {};
       setHarnessCard(
         "harness-security",
         "done",
-        '<div class="audit-harness__meta">' +
-          esc(H.security.role.name) +
-          " · 发现 " +
+        timelineHtml("security") +
+          '<div class="audit-harness__meta">发现 ' +
           H.security.stats.total +
           " · 安全 " +
           (cats.security || 0) +
           " / 越权 " +
           (cats.authz || 0) +
-          " · " +
-          (H.security.llm.enabled ? "LLM 已审" : "LLM 失败") +
           "</div>" +
-          (H.security.llm.attackSurface ? '<p class="muted">攻击面：' + esc(H.security.llm.attackSurface) + "</p>" : "") +
-          (H.security.llm.summary ? '<p class="muted">' + esc(H.security.llm.summary) + "</p>" : "") +
+          (H.security.llm && H.security.llm.reasoning
+            ? '<p class="muted"><strong>思考链：</strong>' + esc(H.security.llm.reasoning).slice(0, 400) + "</p>"
+            : "") +
+          (H.security.llm && H.security.llm.attackSurface
+            ? '<p class="muted">攻击面：' + esc(H.security.llm.attackSurface) + "</p>"
+            : "") +
           findingsHtml(H.security.findings, "安全官未发现可利用问题"),
         "发现 " + H.security.stats.total,
       );
     }
 
-    // H4
     if (H.score) {
       var d = H.score.dims || {};
       setHarnessCard(
         "harness-score",
         "done",
-        '<div class="audit-harness__meta">' +
-          esc(H.score.role.name) +
-          " · " +
+        timelineHtml("score") +
+          '<div class="audit-harness__meta">' +
           H.score.quality +
           " 分（" +
           H.score.grade +
-          "）· " +
-          (H.score.llm.enabled ? "LLM 评语已出" : "LLM 失败") +
-          "</div>" +
+          "）</div>" +
           '<div class="audit-cats">' +
           '<span class="audit-cat"><em>安全</em><strong>' +
           (d.security || 0) +
@@ -246,7 +288,7 @@
           '<span class="audit-cat"><em>人类痕迹</em><strong>' +
           (d.aiHuman || 0) +
           "</strong></span></div>" +
-          (H.score.llm.narrative ? '<p class="muted">' + esc(H.score.llm.narrative) + "</p>" : ""),
+          (H.score.llm && H.score.llm.narrative ? '<p class="muted">' + esc(H.score.llm.narrative) + "</p>" : ""),
         H.score.quality + " 分 · " + H.score.grade,
       );
     }
@@ -255,9 +297,16 @@
     if (dl) dl.disabled = !lastZip;
   }
 
-  function markBusy() {
-    ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
-      setHarnessCard(id, "busy", '<p class="muted">Harness 执行中（规则 + DeepSeek）…</p>', "执行中…");
+  function resetTimelines() {
+    timelines = { regression: [], smell: [], security: [], score: [] };
+    Object.keys(HARNESS_IDS).forEach(function (k) {
+      setHarnessCard(
+        HARNESS_IDS[k],
+        "busy",
+        '<div data-harness-live></div><p class="muted">Agent 待命，等待 SSE 事件…</p>',
+        "排队中…",
+        false,
+      );
     });
   }
 
@@ -279,58 +328,142 @@
     setStatus("四类 PDF 报告包已开始下载，请保存到桌面", "ok");
   }
 
-  function runOfficial() {
+  function handleSseEvent(eventName, data) {
+    if (eventName === "status") {
+      setStatus(data.message || "运行中…", "busy");
+      return;
+    }
+    if (eventName === "orchestra_start") {
+      setStatus("编排启动 · " + (data.lines || "?") + " 行", "busy");
+      return;
+    }
+    if (eventName === "agent_start" && data.harness) {
+      pushTrace(data.harness, "start", (data.role && data.role.name ? data.role.name : data.harness) + " Agent 启动");
+      setHarnessOpen(el(HARNESS_IDS[data.harness]), true);
+      return;
+    }
+    if (eventName === "thought" && data.harness) {
+      pushTrace(data.harness, "thought", data.text || "");
+      return;
+    }
+    if (eventName === "tool_call" && data.harness) {
+      pushTrace(data.harness, "tool_call", "调用 " + (data.tool || "?") + (data.args ? " · " + JSON.stringify(data.args).slice(0, 80) : ""));
+      return;
+    }
+    if (eventName === "tool_result" && data.harness) {
+      pushTrace(data.harness, "tool_result", (data.tool || "tool") + " → " + String(data.resultPreview || "").slice(0, 120));
+      return;
+    }
+    if (eventName === "agent_done" && data.harness) {
+      pushTrace(data.harness, "thought", "完成 · " + (data.summary || ""));
+      var card = el(HARNESS_IDS[data.harness]);
+      if (card) {
+        var summary = card.querySelector("[data-harness-summary]");
+        if (summary) summary.textContent = data.summary || "完成";
+      }
+      return;
+    }
+    if (eventName === "result" && data.ok && data.result) {
+      lastZip = data.zip || null;
+      renderResult(data.result);
+      var msg = "四 Agent 完成";
+      if (data.desktop && data.desktop.dir) msg += " · 已写入桌面";
+      else if (lastZip) msg += " · 可下载四类 PDF";
+      setStatus(msg, "ok");
+      if (lastZip) downloadZip();
+      return;
+    }
+    if (eventName === "error") {
+      setStatus("失败：" + (data.error || "unknown"), "err");
+      return;
+    }
+  }
+
+  function parseSseChunk(buffer, onEvent) {
+    var parts = buffer.split("\n\n");
+    var rest = parts.pop() || "";
+    parts.forEach(function (block) {
+      if (!block.trim()) return;
+      var eventName = "message";
+      var dataLines = [];
+      block.split("\n").forEach(function (line) {
+        if (line.indexOf("event:") === 0) eventName = line.slice(6).trim();
+        else if (line.indexOf("data:") === 0) dataLines.push(line.slice(5).trim());
+      });
+      if (!dataLines.length) return;
+      try {
+        onEvent(eventName, JSON.parse(dataLines.join("\n")));
+      } catch (e) {
+        /* ignore partial json */
+      }
+    });
+    return rest;
+  }
+
+  async function runOfficial() {
     var input = el("audit-demo-input");
     var btn = el("audit-demo-run-api");
     if (!input || !input.value.trim()) {
       setStatus("请先粘贴待审查代码", "err");
       return;
     }
-    // 防止误把整页脚本当样本
-    if (input.value.length > 120000) {
-      setStatus("代码过长（>120KB），请缩小后再审", "err");
+    if (input.value.length > 200000) {
+      setStatus("代码过长（>200KB），请缩小后再审", "err");
       return;
     }
     if (btn) btn.disabled = true;
     lastZip = null;
-    markBusy();
-    setStatus("四套 Harness 并行执行中（回归哨兵 / AI鉴定官 / 安全官 / 评分官）…", "busy");
+    resetTimelines();
+    setStatus("连接 SSE · 四 Agent 深度研究启动…", "busy");
 
-    fetch(apiBase() + "/api/audit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        code: input.value,
-        filename: currentFilename || "snippet.ts",
-        writeDesktop: isLocalhost(),
-      }),
-    })
-      .then(function (res) {
-        return res.json().then(function (j) {
-          return { ok: res.ok, j: j };
-        });
-      })
-      .then(function (pack) {
-        if (!pack.ok || !pack.j.ok) throw new Error((pack.j && pack.j.error) || "审查失败");
-        lastZip = pack.j.zip || null;
-        renderResult(pack.j.result);
-        var desk = pack.j.desktop;
-        var msg = "四套 Harness 完成";
-        if (desk && desk.dir) msg += " · 已写入桌面：" + desk.dir;
-        else if (lastZip) msg += " · 可下载四类 PDF 报告包";
-        if (lastZip && lastZip.pdfError) msg += "（PDF 受限，包内含 Markdown）";
-        setStatus(msg, "ok");
-        if (lastZip) downloadZip();
-      })
-      .catch(function (err) {
-        setStatus("API 失败：" + (err.message || err) + "。本机可先跑 npm run audit:serve 或 npm run audit:desktop", "err");
-        ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
-          setHarnessCard(id, "err", '<p class="muted">未完成。请确认审查 API 已部署 / 本地 serve 已启动。</p>', "失败");
-        });
-      })
-      .finally(function () {
-        if (btn) btn.disabled = false;
+    try {
+      var res = await fetch(apiBase() + "/api/audit-stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: input.value,
+          filename: currentFilename || "snippet.ts",
+          writeDesktop: isLocalhost(),
+        }),
       });
+      if (!res.ok || !res.body) {
+        // 回退同步 API
+        var fallback = await fetch(apiBase() + "/api/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: input.value,
+            filename: currentFilename || "snippet.ts",
+            writeDesktop: isLocalhost(),
+          }),
+        });
+        var fj = await fallback.json();
+        if (!fallback.ok || !fj.ok) throw new Error((fj && fj.error) || "审查失败");
+        lastZip = fj.zip || null;
+        renderResult(fj.result);
+        setStatus("分析完成（同步回退）", "ok");
+        if (lastZip) downloadZip();
+        return;
+      }
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder("utf-8");
+      var buf = "";
+      while (true) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        buf = parseSseChunk(buf, handleSseEvent);
+      }
+      if (buf.trim()) parseSseChunk(buf + "\n\n", handleSseEvent);
+    } catch (err) {
+      setStatus("API 失败：" + (err.message || err) + "。本机可先 npm run audit:serve", "err");
+      Object.keys(HARNESS_IDS).forEach(function (k) {
+        setHarnessCard(HARNESS_IDS[k], "err", '<p class="muted">未完成</p>', "失败");
+      });
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   function bind() {
@@ -348,18 +481,16 @@
       input.value = "";
       currentFilename = "snippet.ts";
     }
-    // 手风琴：点击行展开/收起具体报告
-    ;["harness-regression", "harness-smell", "harness-security", "harness-score"].forEach(function (id) {
-      var card = el(id);
+    Object.keys(HARNESS_IDS).forEach(function (k) {
+      var card = el(HARNESS_IDS[k]);
       if (!card) return;
       var btn = card.querySelector("[data-harness-toggle]");
       if (!btn) return;
       btn.addEventListener("click", function () {
-        var open = card.getAttribute("data-open") === "true";
-        setHarnessOpen(card, !open);
+        setHarnessOpen(card, card.getAttribute("data-open") !== "true");
       });
     });
-    setStatus("粘贴代码后点击正式分析：四角色 Harness + DeepSeek → 四类 PDF", "idle");
+    setStatus("粘贴代码后点击正式分析：四 Agent · SSE 思考链 · 工具调用 · 四类 PDF", "idle");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);

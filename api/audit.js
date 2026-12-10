@@ -5,7 +5,7 @@
 import { runAuditPipeline, buildReportZip, getPublicCases } from '../ai-audit-kit/lib/pack.mjs'
 import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from '../ai-audit-kit/lib/secrets.mjs'
 
-export const config = { maxDuration: 120 }
+export const config = { maxDuration: 300 }
 
 async function readBody(req) {
   return new Promise((resolve) => {
@@ -34,65 +34,10 @@ async function readBody(req) {
 }
 
 function publicResult(result) {
-  const H = result.harnesses
   return {
     meta: result.meta,
     summary: result.summary,
-    harnesses: {
-      regression: {
-        role: H.regression.role,
-        stats: H.regression.stats,
-        findings: H.regression.findings,
-        llm: {
-          enabled: H.regression.llm.enabled,
-          summary: H.regression.llm.summary,
-          riskLevel: H.regression.llm.riskLevel,
-          error: H.regression.llm.error || null,
-        },
-      },
-      smell: {
-        role: H.smell.role,
-        score: H.smell.score,
-        tier: H.smell.tier,
-        R: H.smell.R,
-        dimensions: H.smell.dimensions,
-        findings: H.smell.findings,
-        llm: {
-          enabled: H.smell.llm.enabled,
-          reasoning: H.smell.llm.reasoning,
-          structureVerdict: H.smell.llm.structureVerdict,
-          smellAdjust: H.smell.llm.smellAdjust,
-          error: H.smell.llm.error || null,
-        },
-      },
-      security: {
-        role: H.security.role,
-        stats: H.security.stats,
-        byCat: H.security.byCat,
-        findings: H.security.findings,
-        llm: {
-          enabled: H.security.llm.enabled,
-          summary: H.security.llm.summary,
-          attackSurface: H.security.llm.attackSurface,
-          error: H.security.llm.error || null,
-        },
-      },
-      score: {
-        role: H.score.role,
-        quality: H.score.quality,
-        grade: H.score.grade,
-        dims: H.score.dims,
-        defectPenalty: H.score.defectPenalty,
-        aiPenalty: H.score.aiPenalty,
-        llm: {
-          enabled: H.score.llm.enabled,
-          narrative: H.score.llm.narrative,
-          priorities: H.score.llm.priorities,
-          passFail: H.score.llm.passFail,
-          error: H.score.llm.error || null,
-        },
-      },
-    },
+    harnesses: result.harnesses,
   }
 }
 
@@ -113,9 +58,10 @@ export default async function handler(req, res) {
     return res.end(
       JSON.stringify({
         ok: true,
-        service: 'ai-audit-four-harness',
+        service: 'ai-audit-four-agent',
         cases: getPublicCases().length,
-        harnesses: ['regression', 'smell', 'security', 'score'],
+        agents: ['regression', 'smell', 'security', 'score'],
+        stream: '/api/audit-stream',
       }),
     )
   }

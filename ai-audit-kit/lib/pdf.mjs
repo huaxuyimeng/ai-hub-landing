@@ -148,13 +148,12 @@ export function buildReportModels(result) {
         { t: 'h1', text: '执行摘要' },
         {
           t: 'p',
-          text: `发现 ${H.regression.stats.total} 条（P0 ${H.regression.stats.p0} / P1 ${H.regression.stats.p1}）。${H.regression.llm.summary || ''}`,
+          text: `发现 ${H.regression.stats.total} 条（P0 ${H.regression.stats.p0 || 0} / P1 ${H.regression.stats.p1 || 0}）。${H.regression.llm.summary || ''}`,
         },
         ...(H.regression.llm.riskLevel ? [{ t: 'p', text: `风险等级：${H.regression.llm.riskLevel}` }] : []),
-        { t: 'h1', text: '规则命中' },
-        ...findingBlocks(H.regression.ruleHits),
-        { t: 'h1', text: 'LLM 增补（回归哨兵）' },
-        ...findingBlocks(H.regression.llm.findings || []),
+        ...(H.regression.llm.reasoning ? [{ t: 'h1', text: '思考链' }, { t: 'p', text: H.regression.llm.reasoning }] : []),
+        { t: 'h1', text: '发现列表（规则 + Agent）' },
+        ...findingBlocks(H.regression.findings || []),
       ],
     },
     smell: {
@@ -174,7 +173,7 @@ export function buildReportModels(result) {
           ? [{ t: 'p', text: `结构节奏：${H.smell.llm.structureVerdict}` }]
           : []),
         { t: 'h1', text: '维度贡献' },
-        ...H.smell.dimensions.map((d) => ({ t: 'bullet', text: `${d.label}：${d.score}（命中 ${d.hits}）` })),
+        ...(H.smell.dimensions || []).map((d) => ({ t: 'bullet', text: `${d.label}：${d.score}（命中 ${d.hits}）` })),
         { t: 'h1', text: 'AI 参与度信号（规则）' },
         ...findingBlocks(H.smell.findings),
         { t: 'h1', text: '鉴定官思考过程' },
@@ -193,12 +192,11 @@ export function buildReportModels(result) {
           : []),
         {
           t: 'p',
-          text: `类别：安全 ${H.security.byCat.security || 0} · 越权 ${H.security.byCat.authz || 0}`,
+          text: `类别：安全 ${(H.security.byCat && H.security.byCat.security) || 0} · 越权 ${(H.security.byCat && H.security.byCat.authz) || 0}`,
         },
-        { t: 'h1', text: '规则命中' },
-        ...findingBlocks(H.security.ruleHits),
-        { t: 'h1', text: 'LLM 增补（安全官）' },
-        ...findingBlocks(H.security.llm.findings || []),
+        ...(H.security.llm.reasoning ? [{ t: 'h1', text: '思考链' }, { t: 'p', text: H.security.llm.reasoning }] : []),
+        { t: 'h1', text: '发现列表（规则 + Agent）' },
+        ...findingBlocks(H.security.findings || []),
       ],
     },
     score: {

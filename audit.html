@@ -15,11 +15,11 @@
   <meta property="og:image" content="assets/og/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23BE123C'/%3E%3Ctext x='14' y='19' text-anchor='middle' font-family='Arial' font-size='13' font-weight='700' fill='white'%3EAI%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210k" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261210k" />
-  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210k" />
-  <link rel="stylesheet" href="assets/css/components.css?v=20261210k" />
-  <link rel="stylesheet" href="assets/css/pages.css?v=20261210k" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210m" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261210m" />
+  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210m" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261210m" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261210m" />
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -129,9 +129,9 @@
     <section class="section" id="demo">
       <div class="container">
         <div class="section__head reveal">
-          <span class="section__eyebrow">四套 Harness · DeepSeek · 四类 PDF</span>
+          <span class="section__eyebrow">四 Agent · SSE 思考链 · 工具调用 · 四类 PDF</span>
           <h2 class="section__title">在线体验代码审查</h2>
-          <p class="section__lead">四个独立角色系统并行：回归哨兵 / AI 鉴定官 / 安全官 / 评分官。服务端内置 DeepSeek，一次分析产出四份 PDF 报告。</p>
+          <p class="section__lead">四个独立小 Agent 并行深研：各自工具箱、思考链、研究范围不同。SSE 实时推送推理过程，最终导出四份 PDF 报告。</p>
         </div>
 
         <div class="audit-demo reveal" id="audit-demo">
@@ -144,7 +144,7 @@
               <span class="muted" style="font-size:0.82rem">Ctrl/⌘ + Enter</span>
             </div>
             <p class="audit-demo__status muted" id="audit-demo-status" data-state="idle">准备就绪</p>
-            <p class="muted" style="font-size:0.78rem;margin:0.35rem 0 0">产物：01 回归漏洞 · 02 AI味 · 03 安全检查 · 04 确定性评分。本机 <code>npm run audit:desktop</code> 可直接写到桌面。</p>
+            <p class="muted" style="font-size:0.78rem;margin:0.35rem 0 0">每个 Agent 可展开查看思考链与工具调用。产物：01 回归漏洞 · 02 AI味 · 03 安全检查 · 04 确定性评分。本机 <code>npm run audit:serve</code> / <code>audit:desktop</code>。</p>
           </div>
           <div class="audit-demo__panel" id="audit-demo-result" aria-live="polite">
             <div class="audit-scorecard">
@@ -153,9 +153,9 @@
                 <div class="audit-scorecard__unit">AI 疑似度</div>
               </div>
               <div>
-                <div class="audit-scorecard__tier" id="audit-demo-tier">等待四套 Harness</div>
+                <div class="audit-scorecard__tier" id="audit-demo-tier">等待四 Agent</div>
                 <div class="audit-scorecard__tier" id="audit-demo-grade" hidden style="margin-top:0.35rem"></div>
-                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">点击正式分析后，四个角色系统会并行调用 DeepSeek</p>
+                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">点击正式分析后，SSE 流式推送思考链与工具调用</p>
               </div>
             </div>
 
@@ -345,8 +345,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261210k"></script>
-  <script src="assets/js/audit-demo.js?v=20261210k"></script>
+  <script src="assets/js/main.js?v=20261210m"></script>
+  <script src="assets/js/audit-demo.js?v=20261210m"></script>
   <script>
     (function () {
       var btn = document.getElementById('audit-embed-copy');

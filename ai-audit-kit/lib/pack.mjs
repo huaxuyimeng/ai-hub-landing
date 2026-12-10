@@ -5,7 +5,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import JSZip from 'jszip'
-import { runFourHarnesses, getPublicCases, loadHarnessRules } from './harnesses.mjs'
+import { getPublicCases, loadHarnessRules } from './harnesses.mjs'
+import { runAgentOrchestra } from './agents.mjs'
 import { renderAllPdfs, renderMarkdownReports } from './pdf.mjs'
 import { DEFAULT_DEEPSEEK_KEY, DEFAULT_MODEL } from './secrets.mjs'
 
@@ -20,10 +21,11 @@ export function desktopAuditDir(tag = stamp()) {
 }
 
 export async function runAuditPipeline(code, opts = {}) {
-  return runFourHarnesses(code, {
+  return runAgentOrchestra(code, {
     filename: opts.filename || 'snippet.ts',
     apiKey: opts.apiKey || DEFAULT_DEEPSEEK_KEY,
     model: opts.model || DEFAULT_MODEL,
+    onEvent: opts.onEvent,
   })
 }
 
@@ -114,8 +116,7 @@ export async function buildReportZip(result, opts = {}) {
   return { zip: bytes, folderName, pdfError, downloadName: `${folderName}.zip` }
 }
 
-export async function exportToDesktop(code, opts = {}) {
-  const result = await runAuditPipeline(code, opts)
+export async function writeResultToDesktop(result, opts = {}) {
   const dir = opts.outDir || desktopAuditDir()
   mkdirSync(dir, { recursive: true })
 
@@ -137,6 +138,11 @@ export async function exportToDesktop(code, opts = {}) {
   writeFileSync(join(dir, packed.downloadName), packed.zip)
 
   return { dir, result, pdfCount: pdfs.length, pdfError, zipName: packed.downloadName }
+}
+
+export async function exportToDesktop(code, opts = {}) {
+  const result = opts.result || (await runAuditPipeline(code, opts))
+  return writeResultToDesktop(result, opts)
 }
 
 export { getPublicCases }
