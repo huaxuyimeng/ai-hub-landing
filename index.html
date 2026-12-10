@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>AIHub · 代码审查 + AI 行业情报工作台</title>
-  <meta name="description" content="AIHub：代码 AI 参与度评测、多维检测分析（安全/越权/事务/边界/架构），并聚合新闻、模型排行与早报 PPT。支持线上试玩与 iframe 嵌入。" />
+  <meta name="description" content="AIHub 代码审查：AI 参与度评测、安全检测、架构一致性与多维分析。支持线上试玩与 iframe 嵌入。" />
   <meta name="author" content="AIHub" />
   <meta name="theme-color" content="#ffffff" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:title" content="AIHub · AI 行业情报，一个工作台全部搞定" />
-  <meta property="og:description" content="聚合新闻、模型排行、UP 主追踪与每日早报 PPT 的统一工作台。34 个数据源 · 314 个模型 · 每天早 7 点自动早报。" />
+  <meta property="og:description" content="代码 AI 参与度评测、安全检测、架构分析与多维流水线。支持线上试玩与 iframe 嵌入。" />
   <meta property="og:image" content="assets/og/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -24,8 +24,8 @@
     "name": "AIHub",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Web",
-    "description": "AI 行业信息聚合与决策辅助平台：34 个数据源新闻聚合、314 个模型性价比排行（帕累托前沿）、B 站 UP 主追踪、每日自动生成 11 页早报 PPT。",
-    "featureList": "AI 新闻聚合, 模型性价比排行, B 站 UP 主追踪, AI 早报 PPT 自动生成, 多租户隔离, 用量计费",
+    "description": "AIHub 代码审查工作台：AI 参与度评测、安全检测、架构一致性与多维分析，支持线上试玩与嵌入。",
+    "featureList": "AI 参与度评测, 安全检测, 架构分析, 多维流水线, 线上嵌入, 报告导出",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
   }
   </script>
@@ -99,7 +99,7 @@
             <li><span class="hero__principle-text"><strong>AI 参与度评测</strong>：T0~T5 分层证据，0~100 疑似度 + 四档结论</span><span class="hero__principle-meta">可解释</span></li>
             <li><span class="hero__principle-text"><strong>多维检测分析</strong>：安全 / 越权 / 事务 / 边界 / 架构，确认·存疑·误报三分</span><span class="hero__principle-meta">六轮流水线</span></li>
             <li><span class="hero__principle-text"><strong>线上嵌入</strong>：落地页可试玩，iframe 嵌进文档站 / 课程页</span><span class="hero__principle-meta">不上传代码</span></li>
-            <li><span class="hero__principle-text">同时保留新闻聚合、模型排行与每日早报 PPT</span><span class="hero__principle-meta">统一工作台</span></li>
+            <li><span class="hero__principle-text">正式引擎在主应用 <code>/audit</code>：整包扫描、可选 LLM 复核、多格式导出</span><span class="hero__principle-meta">生产能力</span></li>
           </ul>
           <div class="hero__cta">
             <a class="btn btn--primary" href="audit.html#demo">在线试玩审查</a>
@@ -229,73 +229,68 @@
       </div>
     </section>
 
-    <!-- S3 四大核心模块（5:7 非对称卡 · 编号 eyebrow + 真实截图缩略） -->
+    <!-- S3 代码审查能力矩阵 -->
     <section class="section section--subtle" id="modules">
       <div class="container">
         <div class="section__head reveal">
-          <span class="section__eyebrow">主推能力 + 情报工作台</span>
-          <h2 class="section__title">先审清代码，再收拢情报</h2>
-          <p class="section__lead">代码审查与 AI 参与度是主推能力；新闻 / 排行 / 追踪 / 早报仍在同一工作台联动。</p>
+          <span class="section__eyebrow">代码审查能力</span>
+          <h2 class="section__title">AI 检测 · 安全 · 架构，一次说清</h2>
+          <p class="section__lead">主打可解释的 AI 参与度评测与多维缺陷分析；支持线上试玩与 iframe 嵌入。</p>
         </div>
         <div class="grid grid--bento" data-stagger="80">
-          <a class="card card--wide reveal" href="audit.html">
+          <a class="card card--wide reveal" href="audit.html#demo">
             <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
             <div class="card__body">
-              <div class="card__num">MODULE 00 · 主推</div>
-              <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-              <h3 class="card__title">代码审查 · AI 参与度 + 多维检测</h3>
-              <p class="card__text">T0~T5 分层评测 AI 参与度；安全 / 越权 / 事务 / 边界 / 架构五维分析。落地页可试玩，支持 iframe 嵌入。</p>
-              <div class="card__meta"><span>在线试玩</span><span>可嵌入</span><span>六轮流水线</span><span>报告导出</span></div>
+              <div class="card__num">MODULE 01 · AI 检测</div>
+              <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/><path d="M9 11h4M11 9v4"/></svg></div>
+              <h3 class="card__title">代码 AI 参与度评测</h3>
+              <p class="card__text">T0~T5 六层证据加权，输出 0~100 疑似度与四档结论；单文件看「像不像 AI 写的」，项目级看「像不像 AI 打包交付」。</p>
+              <div class="card__meta"><span>T0~T5</span><span>四档结论</span><span>项目级查重</span><span>在线试玩</span></div>
             </div>
-            <img class="card__thumb" src="assets/screenshots/07-audit.png" sizes="(max-width: 768px) 92vw, 280px" alt="代码审查工作台界面缩略图" width="1600" height="1000" loading="lazy" />
+            <img class="card__thumb" src="assets/screenshots/07-audit.png" sizes="(max-width: 768px) 92vw, 280px" alt="AI 参与度评测工作台" width="1600" height="1000" loading="lazy" />
           </a>
-          <a class="card card--wide reveal" href="features.html#news">
+          <a class="card reveal" href="audit.html#capabilities">
+            <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
+            <div class="card__num">MODULE 02 · 安全</div>
+            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></div>
+            <h3 class="card__title">安全检测分析</h3>
+            <p class="card__text">敏感 env 直读、注入面、密钥泄露等 P0/P1 规则；确认 · 存疑 · 误报三分，误报率可复核。</p>
+            <div class="card__meta"><span>P0~P3</span><span>注入甄别</span><span>密钥治理</span></div>
+          </a>
+          <a class="card reveal" href="features.html#audit">
+            <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
+            <div class="card__num">MODULE 03 · 架构</div>
+            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+            <h3 class="card__title">架构一致性分析</h3>
+            <p class="card__text">直连 Prisma、绕过用户隔离、边界 any 逃逸等架构违规；对齐工程门禁口径。</p>
+            <div class="card__meta"><span>隔离封装</span><span>边界契约</span><span>依赖方向</span></div>
+          </a>
+          <a class="card card--wide reveal" href="audit.html#pipeline">
             <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
             <div class="card__body">
-              <div class="card__num">MODULE 01</div>
-              <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h13v14H4z"/><path d="M17 9h3v10h-3"/><line x1="7" y1="9" x2="14" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg></div>
-              <h3 class="card__title">AI 新闻聚合</h3>
-              <p class="card__text">34 个数据源统一接入，A/B/C/D 四档置信度分级，让真实信号浮出水面。</p>
-              <div class="card__meta"><span>34 源</span><span>四档评级</span><span>意图搜索</span></div>
+              <div class="card__num">MODULE 04 · 多维流水线</div>
+              <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/><circle cx="20" cy="18" r="2"/></svg></div>
+              <h3 class="card__title">多维度检测分析</h3>
+              <p class="card__text">安全 / 越权 / 事务并发 / 边界契约 / 架构一致，确定性六轮：取证 → 注入甄别 → 证据核对 → 硬规则定级。</p>
+              <div class="card__meta"><span>五维</span><span>六轮流水线</span><span>可解释</span></div>
             </div>
-            <img class="card__thumb" src="assets/screenshots/01-news.png" srcset="assets/screenshots/01-news-720.png 720w, assets/screenshots/01-news.png 2880w" sizes="(max-width: 768px) 92vw, 280px" alt="AI 新闻聚合页界面缩略图" width="2880" height="1800" loading="lazy" />
+            <img class="card__thumb" src="assets/screenshots/07-audit-report.png" sizes="(max-width: 768px) 92vw, 280px" alt="多维检测报告界面" width="1600" height="1000" loading="lazy" />
           </a>
-          <a class="card reveal" href="features.html#ranking">
+          <a class="card card--half reveal" href="audit.html#demo">
             <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
-            <div class="card__num">MODULE 02</div>
-            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V9"/><path d="M12 19V5"/><path d="M19 19v-6"/></svg></div>
-            <h3 class="card__title">AI 模型性价比排行</h3>
-            <p class="card__text">帕累托前沿算法 + 价格走势，从 314 个模型里一眼找到「更强且更便宜」。</p>
-            <div class="card__meta"><span>314 模型</span><span>Pareto</span><span>价格走势</span></div>
+            <div class="card__num">MODULE 05 · 线上嵌入</div>
+            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/><path d="M8 14h3"/></svg></div>
+            <h3 class="card__title">线上试玩 + iframe 嵌入</h3>
+            <p class="card__text">落地页纯前端试玩，代码不上传；一行 iframe 嵌进文档站 / 课程页。</p>
+            <div class="card__meta"><span>零后端</span><span>可复制嵌入</span><span>本地分析</span></div>
           </a>
-          <a class="card card--wide reveal" href="features.html#briefing">
+          <a class="card card--half reveal" href="https://github.com/huaxuyimeng/AI-Hub" target="_blank" rel="noopener">
             <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
-            <div class="card__body">
-              <div class="card__num">MODULE 04</div>
-              <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="2"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg></div>
-              <h3 class="card__title">AI 早报（PPT 自动生成）</h3>
-              <p class="card__text">每天早 7 点自动产出 11 页三幕研究报告风格早报，6 套主题，一键下载；不想等定时也可以在页面上手动触发生成。</p>
-              <div class="card__meta"><span>每日 7:00</span><span>可手动触发</span><span>11 页</span><span>6 套主题</span></div>
-            </div>
-            <img class="card__thumb" src="assets/screenshots/04-briefing.png" srcset="assets/screenshots/04-briefing-720.png 720w, assets/screenshots/04-briefing.png 1440w" sizes="(max-width: 768px) 92vw, 280px" alt="AI 早报面板界面缩略图" width="1440" height="900" loading="lazy" />
-          </a>
-          <a class="card card--half reveal" href="features.html#chat">
-            <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
-            <div class="card__num">MODULE 05 · 辅助</div>
-            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3 1.4-5A8 8 0 1 1 21 12z"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="12" y1="8" x2="12" y2="14"/></svg></div>
-            <h3 class="card__title">AI 对话（多 Provider）</h3>
-            <p class="card__text">多 Provider 路由 + Key 三级解析（租户自带 → 系统默认 → 一次性），会话侧栏按时间分组。</p>
-            <div class="card__meta"><span>Key 三级解析</span><span>会话时间分组</span><span>流式输出</span></div>
-            <img class="card__thumb card__thumb--sm" src="assets/screenshots/05-chat.png" srcset="assets/screenshots/05-chat-720.png 720w, assets/screenshots/05-chat.png 2880w" sizes="(max-width: 768px) 92vw, 220px" alt="AI 对话面板界面缩略图：左侧会话列表，主区对话流与模型选择" width="2880" height="1800" loading="lazy" />
-          </a>
-          <a class="card card--half reveal" href="features.html#cleanup">
-            <span class="card__arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
-            <div class="card__num">MODULE 06 · 辅助</div>
-            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></div>
-            <h3 class="card__title">清理中心（数据治理）</h3>
-            <p class="card__text">重复 / 空值 / 孤儿扫描 → 智能合并与回滚，扫描 / 处理 / 报告三视图分离。</p>
-            <div class="card__meta"><span>三视图</span><span>回滚可逆</span><span>批量合并</span></div>
-            <img class="card__thumb card__thumb--sm" src="assets/screenshots/06-cleanup.png" srcset="assets/screenshots/06-cleanup-720.png 720w, assets/screenshots/06-cleanup.png 2880w" sizes="(max-width: 768px) 92vw, 220px" alt="清理中心界面缩略图：扫描 / 处理 / 报告三视图与回滚入口" width="2880" height="1800" loading="lazy" />
+            <div class="card__num">MODULE 06 · 正式引擎</div>
+            <div class="card__icon card__icon--primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></div>
+            <h3 class="card__title">主应用 /audit 工作台</h3>
+            <p class="card__text">整包审查、可选 LLM 复核、MD/HTML/DOCX/PDF 导出——生产能力在主仓。</p>
+            <div class="card__meta"><span>整包扫描</span><span>AI 复核</span><span>多格式导出</span></div>
           </a>
         </div>
       </div>
@@ -337,7 +332,7 @@
         <div class="section__head reveal">
           <span class="section__eyebrow">界面证据墙</span>
           <h2 class="section__title">真实运行截图，眼见为实</h2>
-          <p class="section__lead">审查工作台与情报模块的真实界面，来自本地 dev / 部署环境，不是设计稿。</p>
+          <p class="section__lead">代码审查工作台与报告界面，来自真实运行环境，不是设计稿。</p>
         </div>
         <div class="grid grid--2" data-stagger="90">
           <figure class="shot reveal">
@@ -346,63 +341,43 @@
               <img class="shot__img" src="assets/screenshots/07-audit.png" sizes="(max-width: 768px) 92vw, 560px" alt="代码审查工作台：目标源、代码视图与结论" width="1600" height="1000" loading="lazy" />
             </div>
             <figcaption class="shot__body">
-              <div><div class="shot__title">00 · 代码审查</div><div class="shot__desc">AI 参与度评测 + 多维检测 + 六轮流水线。</div></div>
+              <div><div class="shot__title">01 · 审查工作台</div><div class="shot__desc">AI 参与度评测 + 安全 / 架构多维检测 + 六轮流水线。</div></div>
               <span class="shot__tag">/audit</span>
             </figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/news</span></div>
-              <img class="shot__img" src="assets/screenshots/01-news.png" srcset="assets/screenshots/01-news-720.png 720w, assets/screenshots/01-news.png 2880w" sizes="(max-width: 768px) 92vw, 560px" alt="AI 新闻聚合页：今日快讯列表，每条新闻带来源标签与发布时间" width="2880" height="1800" loading="lazy" />
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/audit · report</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit-report.png" sizes="(max-width: 768px) 92vw, 560px" alt="代码审查报告导出界面" width="1600" height="1000" loading="lazy" />
             </div>
             <figcaption class="shot__body">
-              <div><div class="shot__title">01 · AI 新闻聚合</div><div class="shot__desc">34 个数据源统一聚合 + A/B/C/D 置信度分级。</div></div>
-              <span class="shot__tag">/news</span>
+              <div><div class="shot__title">02 · 检测报告</div><div class="shot__desc">确认 / 存疑 / 误报分流，支持 MD · HTML · DOCX · PDF 导出。</div></div>
+              <span class="shot__tag">export</span>
             </figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/rankings</span></div>
-              <img class="shot__img" src="assets/screenshots/02-rankings.png" srcset="assets/screenshots/02-rankings-720.png 720w, assets/screenshots/02-rankings.png 2880w" sizes="(max-width: 768px) 92vw, 560px" alt="AI 模型性价比排行页：Top3 领奖台与能力-价格帕累托散点图" width="2880" height="1800" loading="lazy" />
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/audit · full report</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit-report-full.png" sizes="(max-width: 768px) 92vw, 560px" alt="完整代码审查报告" width="1600" height="1000" loading="lazy" />
             </div>
             <figcaption class="shot__body">
-              <div><div class="shot__title">02 · AI 模型性价比排行</div><div class="shot__desc">314 个模型 · 15 家厂商 · 已验证 35 个 · 均价 $0.50/M。</div></div>
-              <span class="shot__tag">/rankings</span>
+              <div><div class="shot__title">03 · 完整报告</div><div class="shot__desc">整包扫描汇总：安全、越权、事务、边界、架构分类计数。</div></div>
+              <span class="shot__tag">folder audit</span>
             </figcaption>
           </figure>
           <figure class="shot reveal">
             <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/briefing</span></div>
-              <img class="shot__img" src="assets/screenshots/04-briefing.png" srcset="assets/screenshots/04-briefing-720.png 720w, assets/screenshots/04-briefing.png 1440w" sizes="(max-width: 768px) 92vw, 560px" alt="AI 早报面板：生成今日早报按钮与最近历史早报列表" width="1440" height="900" loading="lazy" />
+              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">landing · audit demo</span></div>
+              <img class="shot__img" src="assets/screenshots/07-audit.png" sizes="(max-width: 768px) 92vw, 560px" alt="线上试玩入口示意" width="1600" height="1000" loading="lazy" />
             </div>
             <figcaption class="shot__body">
-              <div><div class="shot__title">04 · AI 早报 PPT</div><div class="shot__desc">每天早 7 点（北京时间）自动生成 11 页研究报告。</div></div>
-              <span class="shot__tag">/news · AI早报</span>
-            </figcaption>
-          </figure>
-          <figure class="shot reveal">
-            <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/chat</span></div>
-              <img class="shot__img" src="assets/screenshots/05-chat.png" srcset="assets/screenshots/05-chat-720.png 720w, assets/screenshots/05-chat.png 2880w" sizes="(max-width: 768px) 92vw, 560px" alt="AI 对话面板：左侧会话时间分组列表、主区对话流与模型选择下拉框" width="2880" height="1800" loading="lazy" />
-            </div>
-            <figcaption class="shot__body">
-              <div><div class="shot__title">05 · AI 对话</div><div class="shot__desc">多 Provider 路由 · Key 三级解析 · 会话侧栏按时间分组。</div></div>
-              <span class="shot__tag">/chat</span>
-            </figcaption>
-          </figure>
-          <figure class="shot reveal">
-            <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/cleanup</span></div>
-              <img class="shot__img" src="assets/screenshots/06-cleanup.png" srcset="assets/screenshots/06-cleanup-720.png 720w, assets/screenshots/06-cleanup.png 2880w" sizes="(max-width: 768px) 92vw, 560px" alt="清理中心：扫描 / 处理 / 报告三视图与回滚入口" width="2880" height="1800" loading="lazy" />
-            </div>
-            <figcaption class="shot__body">
-              <div><div class="shot__title">06 · 清理中心</div><div class="shot__desc">重复 / 空值 / 孤儿扫描，智能合并可回滚，三视图分离。</div></div>
-              <span class="shot__tag">/cleanup</span>
+              <div><div class="shot__title">04 · 线上嵌入</div><div class="shot__desc">落地页可试玩；iframe 嵌进文档站，代码不离开浏览器。</div></div>
+              <span class="shot__tag">audit.html#demo</span>
             </figcaption>
           </figure>
         </div>
         <div class="section__head--center mt-5">
-          <a class="btn btn--secondary" href="screenshots.html">查看完整截图画廊</a>
+          <a class="btn btn--secondary" href="audit.html#demo">打开在线试玩</a>
         </div>
       </div>
     </section>
@@ -444,7 +419,7 @@
           <div class="row reveal">
             <div class="row__problem">信息源分散</div>
             <div class="row__arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
-            <div class="row__fix">新闻 / 排行 / 早报与代码审查收拢在一个工作台。</div>
+            <div class="row__fix">AI 参与度、安全、架构与多维发现收拢在一个审查台。</div>
           </div>
           <div class="row reveal">
             <div class="row__problem">模型太多不会选、价格不透明</div>
@@ -454,7 +429,7 @@
           <div class="row reveal">
             <div class="row__problem">每天人工翻情报费时</div>
             <div class="row__arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
-            <div class="row__fix">7 条 Cron 全自动 + 每天早 7 点早报 PPT，打开即读。</div>
+            <div class="row__fix">粘贴代码即可试玩；正式整包审查走主应用 /audit。</div>
           </div>
           <div class="row reveal">
             <div class="row__problem">多平台 Key 管理乱、账单黑盒</div>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>AIHub · 功能详解：六大模块，一套工作台</title>
-  <meta name="description" content="AIHub 模块逐模块拆解：代码审查、AI 新闻聚合、模型排行、AI 早报 PPT、AI 对话、清理中心。" />
+  <meta name="description" content="AIHub 模块逐模块拆解：代码审查、AI 新闻聚合、模型排行、安全检测、架构分析、线上嵌入。" />
   <meta name="author" content="AIHub" />
   <meta name="theme-color" content="#ffffff" />
   <meta property="og:type" content="website" />
@@ -81,7 +81,7 @@
         <div class="hero__copy">
           <span class="tag">功能详解</span>
           <h1 class="hero__title">审查先行，情报同行。</h1>
-          <p class="hero__lead">主推代码审查与 AI 参与度；新闻 / 排行 / 追踪 / 早报仍是完整子产品。截图来自真实运行环境。</p>
+          <p class="hero__lead">主推 AI 参与度评测、安全检测与架构分析。截图来自真实运行环境。</p>
           <div class="hero__cta">
             <a class="btn btn--primary" href="#audit">看代码审查</a>
             <a class="btn btn--secondary" href="audit.html#demo">在线试玩</a>
@@ -286,45 +286,6 @@
       </div>
     </section>
 
-    <!-- S5 模块四：AI 早报 PPT -->
-    <section class="section section--subtle" id="briefing">
-      <div class="container split split--57 split--reverse">
-        <div class="split__body">
-          <div class="card__num">MODULE 04 — SLIDE ENGINE</div>
-          <h2>AI 早报 — 每天自动产出 11 页研究报告</h2>
-          <div class="split__list">
-            <div class="split__item">
-              <h3>每天早 7 点自动生成（北京时间）</h3>
-              <p>Vercel Cron 定时触发，自动采集当日新闻成稿，无需人工。</p>
-            </div>
-            <div class="split__item">
-              <h3>自研 slide-engine 管线</h3>
-              <p>zod 契约 → 几何布局测量 → QA lint 门禁 → pptxgenjs 输出，编译器式可测试设计。</p>
-            </div>
-            <div class="split__item">
-              <h3>11 页三幕叙事 · 6 套主题</h3>
-              <p>研究报告风格排版，支持主题切换、历史回看与 PPTX 一键下载。</p>
-            </div>
-          </div>
-        </div>
-        <div class="split__media">
-          <figure class="shot">
-            <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/news · AI 早报</span></div>
-              <img class="shot__img" src="assets/screenshots/04-briefing.png" srcset="assets/screenshots/04-briefing-720.png 720w, assets/screenshots/04-briefing.png 1440w" sizes="(max-width: 768px) 92vw, 560px" alt="AI 早报面板真实截图：生成今日早报按钮与历史早报列表" width="1440" height="900" loading="lazy" />
-            </div>
-            <figcaption class="shot__body">
-              <div>
-                <div class="shot__title">AI 早报 PPT</div>
-                <div class="shot__desc">每日 7:00 自动生成 · 历史回看 · 一键下载 PPTX（真实运行截图）</div>
-              </div>
-              <span class="shot__tag">/news · AI早报</span>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
     <!-- S5-A AI 对话（辅助模块 1） -->
     <section class="section" id="chat">
       <div class="container split">
@@ -375,38 +336,6 @@
                 <div class="shot__desc">左侧会话时间分组 · 主区对话流 · 右上模型选择 · 输入框多行可展开</div>
               </div>
               <span class="shot__tag">/chat</span>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- S5-B 清理中心（辅助模块 2） -->
-    <section class="section section--subtle" id="cleanup">
-      <div class="container split split--57 split--reverse">
-        <div class="split__body">
-          <span class="section__eyebrow">辅助模块 2</span>
-          <h2 class="section__title">清理中心：扫描 → 处理 → 报告，三视图分离</h2>
-          <p class="section__lead">重复、空值、孤儿三类问题的统一治理入口，支持智能合并与一键回滚，避免误删造成数据丢失。</p>
-          <ul class="card__list card__list--spaced">
-            <li><strong>扫描视图</strong>：重复 / 空值 / 孤儿三类问题清单 + 风险分级</li>
-            <li><strong>处理视图</strong>：智能合并策略 + 人工确认 + 进度实时刷新</li>
-            <li><strong>报告视图</strong>：处理结果统计 + 回滚入口 + 清理历史归档</li>
-            <li><strong>可逆设计</strong>：所有清理操作均带 undoId，30 天内可一键回滚</li>
-          </ul>
-        </div>
-        <div class="split__media">
-          <figure class="shot">
-            <div class="shot__frame">
-              <div class="shot__bar"><span></span><span></span><span></span><span class="shot__url">aihub.app/cleanup</span></div>
-              <img class="shot__img" src="assets/screenshots/06-cleanup.png" srcset="assets/screenshots/06-cleanup-720.png 720w, assets/screenshots/06-cleanup.png 2880w" sizes="(max-width: 768px) 92vw, 560px" alt="清理中心：扫描 / 处理 / 报告三视图与回滚入口" width="2880" height="1800" loading="lazy" />
-            </div>
-            <figcaption class="shot__body">
-              <div>
-                <div class="shot__title">清理中心面板</div>
-                <div class="shot__desc">扫描 / 处理 / 报告三视图分离 · 风险分级 · 一键回滚</div>
-              </div>
-              <span class="shot__tag">/cleanup</span>
             </figcaption>
           </figure>
         </div>
