@@ -1001,6 +1001,27 @@
   letter-spacing: -0.04em;
   line-height: 1;
   color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2ch;
+}
+.audit-scorecard__unit {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  text-transform: none;
+}
+.audit-demo__h {
+  font-size: 0.95rem;
+  margin: 0.85rem 0 0.4rem;
+  color: var(--ink-1);
+}
+.audit-demo__h:first-of-type { margin-top: 0; }
+.audit-demo__toolbar .btn.is-active {
+  border-color: var(--accent, #be123c);
+  color: var(--accent, #be123c);
+  background: rgba(190, 18, 60, 0.06);
 }
 .audit-scorecard__num[data-tone="ok"] { color: #047857; }
 .audit-scorecard__num[data-tone="warn"] { color: #B45309; }

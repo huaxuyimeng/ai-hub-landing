@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -15,11 +15,11 @@
   <meta property="og:image" content="assets/og/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='8' fill='%23BE123C'/%3E%3Ctext x='14' y='19' text-anchor='middle' font-family='Arial' font-size='13' font-weight='700' fill='white'%3EAI%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210d" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261210d" />
-  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210d" />
-  <link rel="stylesheet" href="assets/css/components.css?v=20261210d" />
-  <link rel="stylesheet" href="assets/css/pages.css?v=20261210d" />
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261210e" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261210e" />
+  <link rel="stylesheet" href="assets/css/aurora.css?v=20261210e" />
+  <link rel="stylesheet" href="assets/css/components.css?v=20261210e" />
+  <link rel="stylesheet" href="assets/css/pages.css?v=20261210e" />
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -144,24 +144,39 @@
               <span class="muted" style="font-size:0.82rem">快捷键 Ctrl/⌘ + Enter</span>
             </div>
           </div>
-          <div class="audit-demo__panel">
+          <div class="audit-demo__panel" id="audit-demo-result" aria-live="polite">
             <div class="audit-scorecard">
               <div>
-                <div class="audit-scorecard__num" id="audit-demo-score">—</div>
+                <div class="audit-scorecard__num" id="audit-demo-score" data-tone="warn">0</div>
+                <div class="audit-scorecard__unit">AI 疑似度</div>
               </div>
               <div>
-                <div class="audit-scorecard__tier" id="audit-demo-tier">等待分析</div>
-                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">—</p>
+                <div class="audit-scorecard__tier" id="audit-demo-tier">加载分析引擎…</div>
+                <p class="muted" id="audit-demo-meta" style="margin:0.45rem 0 0;font-size:0.82rem">将自动载入官方样本并完成分析</p>
               </div>
             </div>
-            <h3 style="font-size:0.95rem;margin:0 0 0.5rem">维度贡献</h3>
-            <div class="audit-dims" id="audit-demo-dims"></div>
-            <h3 style="font-size:0.95rem;margin:0.75rem 0 0.4rem">多维类别计数</h3>
-            <div class="audit-cats" id="audit-demo-cats"></div>
-            <h3 style="font-size:0.95rem;margin:0.75rem 0 0.4rem">AI 参与度信号</h3>
-            <ul class="audit-hits" id="audit-demo-smell-hits"></ul>
-            <h3 style="font-size:0.95rem;margin:0.9rem 0 0.4rem">多维发现</h3>
-            <ul class="audit-hits" id="audit-demo-audit-hits"></ul>
+            <h3 class="audit-demo__h">维度贡献</h3>
+            <div class="audit-dims" id="audit-demo-dims">
+              <div class="audit-dim"><div class="audit-dim__head"><span>视觉样式</span><strong>—</strong></div><div class="audit-dim__bar"><i style="width:0%"></i></div></div>
+              <div class="audit-dim"><div class="audit-dim__head"><span>文案注释</span><strong>—</strong></div><div class="audit-dim__bar"><i style="width:0%"></i></div></div>
+              <div class="audit-dim"><div class="audit-dim__head"><span>命名结构</span><strong>—</strong></div><div class="audit-dim__bar"><i style="width:0%"></i></div></div>
+            </div>
+            <h3 class="audit-demo__h">多维类别计数</h3>
+            <div class="audit-cats" id="audit-demo-cats">
+              <span class="audit-cat"><em>安全</em><strong>0</strong></span>
+              <span class="audit-cat"><em>越权</em><strong>0</strong></span>
+              <span class="audit-cat"><em>事务</em><strong>0</strong></span>
+              <span class="audit-cat"><em>边界</em><strong>0</strong></span>
+              <span class="audit-cat"><em>架构</em><strong>0</strong></span>
+            </div>
+            <h3 class="audit-demo__h">AI 参与度信号</h3>
+            <ul class="audit-hits" id="audit-demo-smell-hits">
+              <li class="muted">等待分析完成…</li>
+            </ul>
+            <h3 class="audit-demo__h">多维发现</h3>
+            <ul class="audit-hits" id="audit-demo-audit-hits">
+              <li class="muted">等待分析完成…</li>
+            </ul>
           </div>
         </div>
 
@@ -292,8 +307,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261210d"></script>
-  <script src="assets/js/audit-demo.js?v=20261210d"></script>
+  <script src="assets/js/main.js?v=20261210e"></script>
+  <script src="assets/js/audit-demo.js?v=20261210e"></script>
   <script>
     (function () {
       var btn = document.getElementById('audit-embed-copy');

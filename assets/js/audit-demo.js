@@ -148,9 +148,9 @@
       .map(function (d) {
         return (
           '<div class="audit-dim">' +
-          '<div class="audit-dim__head"><span>' + d.label + "</span><strong>" + d.score + "</strong></div>" +
+          '<div class="audit-dim__head"><span>' + d.label + '</span><strong>' + d.score + '</strong></div>' +
           '<div class="audit-dim__bar"><i style="width:' + d.score + '%"></i></div>' +
-          "</div>"
+          '</div>'
         );
       })
       .join("");
@@ -159,8 +159,8 @@
       ? smell.hits
           .map(function (h) {
             return (
-              '<li><span class="pill">' + h.layer + "</span> <strong>" + h.title +
-              "</strong><span class="muted"> · " + h.why + "</span></li>"
+              '<li><span class="pill">' + h.layer + '</span> <strong>' + h.title +
+              '</strong><span class="muted"> · ' + h.why + '</span></li>'
             );
           })
           .join("")
@@ -170,9 +170,9 @@
       ? audit.findings
           .map(function (f) {
             return (
-              '<li><span class="pill pill--' + f.sev.toLowerCase() + '">' + f.sev + "</span> " +
-              '<span class="pill">' + f.cat + "</span> <strong>" + f.title +
-              "</strong><div class="muted">" + f.why + " → " + f.fix + "</div></li>"
+              '<li><span class="pill pill--' + f.sev.toLowerCase() + '">' + f.sev + '</span> ' +
+              '<span class="pill">' + f.cat + '</span> <strong>' + f.title +
+              '</strong><div class="muted">' + f.why + ' → ' + f.fix + '</div></li>'
             );
           })
           .join("")
@@ -208,6 +208,12 @@
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run();
       });
     }
+    var sampleButtons = [];
+    function setActiveSample(activeKey) {
+      sampleButtons.forEach(function (item) {
+        item.btn.classList.toggle("is-active", item.key === activeKey);
+      });
+    }
     if (sampleWrap) {
       Object.keys(SAMPLES).forEach(function (key) {
         var btn = document.createElement("button");
@@ -216,13 +222,16 @@
         btn.textContent = SAMPLES[key].label;
         btn.addEventListener("click", function () {
           input.value = SAMPLES[key].code;
+          setActiveSample(key);
           run();
         });
         sampleWrap.appendChild(btn);
+        sampleButtons.push({ key: key, btn: btn });
       });
     }
     if (input && !input.value.trim()) {
       input.value = SAMPLES.aiLanding.code;
+      setActiveSample("aiLanding");
     }
     run();
   }
