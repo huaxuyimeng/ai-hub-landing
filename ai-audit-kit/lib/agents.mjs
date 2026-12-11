@@ -47,14 +47,14 @@ async function sleep(ms) {
 async function chatWithToolsOnce(llm, { messages, tools }, attempt = 1) {
   const payload = {
     model: llm.model,
-    temperature: 0.15,
+    temperature: 0.1,
     messages,
-    max_tokens: tools ? undefined : 8,
+    // 省 token：探测 8；带工具时也限制输出，避免长篇推理灌水
+    max_tokens: tools ? 900 : 8,
   }
   if (tools) {
     payload.tools = tools
     payload.tool_choice = 'auto'
-    delete payload.max_tokens
   }
   const res = await fetch(llm.apiUrl, {
     method: 'POST',
@@ -191,7 +191,8 @@ async function runAgent(agentKey, ctx, opts = {}) {
   const fallbacks = opts.fallbacks || []
   const onEvent = opts.onEvent
   const tools = toolsForAgent(agent.id)
-  const maxRounds = opts.maxRounds || 5
+  // 省 token：默认最多 2 轮（工具一轮 + 结论一轮），可 opts.maxRounds 覆盖
+  const maxRounds = opts.maxRounds || 2
   const forceDeterministic = !!opts.forceDeterministic
 
   emit(onEvent, 'agent_start', {
@@ -216,7 +217,7 @@ async function runAgent(agentKey, ctx, opts = {}) {
       role: 'system',
       content: [
         agent.mission,
-        '你是可调用工具的研究 Agent。流程：先思考需要什么证据 → 调用工具 → 基于工具结果再思考 → 直到能输出最终结论。',
+        '你是可调用工具的研究 Agent。省 token：最多调用 1~2 个关键工具，不要穷举；拿到硬证据就立刻出最终 JSON。',
         '最终回合必须只输出 JSON（不要 Markdown），格式：',
         agent.id === 'smell'
           ? '{"summary":"","score":0,"tierLabel":"","reasoning":"思考链总结","findings":[{"sev":"T1","title":"","why":"","line":1,"snippet":"","source":"规则|AI","verdict":"confirmed"}],"dimensions":[{"label":"","score":0,"hits":0}]}'
@@ -228,7 +229,7 @@ async function runAgent(agentKey, ctx, opts = {}) {
     },
     {
       role: 'user',
-      content: `文件 ${ctx.filename}（${ctx.lines.length} 行）。请开始研究。可用工具：${tools.map((t) => t.function.name).join(', ')}。`,
+      content: `文件 ${ctx.filename}（${ctx.lines.length} 行）。轻量审查：先调最关键工具，再直接给结论 JSON。可用工具：${tools.map((t) => t.function.name).join(', ')}。`,
     },
   ]
 

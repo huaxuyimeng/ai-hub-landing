@@ -23,12 +23,13 @@ export const DEFAULT_DEEPSEEK_KEY =
 export const DEEPSEEK_FLASH_MODEL =
   process.env.DEEPSEEK_FLASH_MODEL || process.env.DEEPSEEK_MODEL || 'deepseek-flash'
 
-export const DEFAULT_MODEL = process.env.DEFAULT_MODEL || 'glm-5.3-flash'
+/** 主通道默认 DeepSeek Flash；GLM Coding Plan 仅作兜底 */
+export const DEFAULT_MODEL = process.env.DEFAULT_MODEL || DEEPSEEK_FLASH_MODEL
 
-export const DEFAULT_PROVIDER = process.env.LLM_PROVIDER || 'glm-coding'
+export const DEFAULT_PROVIDER = process.env.LLM_PROVIDER || 'deepseek'
 
 /** 兼容旧调用：默认 Key = 当前默认供应商 Key */
-export const DEFAULT_API_KEY = GLM_CODING_KEY
+export const DEFAULT_API_KEY = DEFAULT_DEEPSEEK_KEY
 
 function pickProvider(model, explicit) {
   if (explicit) return String(explicit).toLowerCase()
@@ -71,13 +72,20 @@ export function resolveLlm(opts = {}) {
   }
 }
 
-/** 主通道 + 备用通道（对外不暴露供应商名）：质谱 Coding Plan ↔ DeepSeek Flash */
+/**
+ * 主通道 + 兜底（对外不暴露供应商名）
+ * 默认：DeepSeek Flash → GLM Coding Plan（省主额度；Coding Plan 只兜底）
+ */
 export function resolveLlmFallbacks(opts = {}) {
-  const primary = resolveLlm(opts)
+  const primary = resolveLlm({
+    ...opts,
+    provider: opts.provider || DEFAULT_PROVIDER,
+    model: opts.model || DEFAULT_MODEL,
+  })
   const secondary =
-    primary.provider === 'deepseek'
-      ? resolveLlm({ ...opts, provider: 'glm-coding', model: 'glm-5.3-flash', apiKey: undefined })
-      : resolveLlm({ ...opts, provider: 'deepseek', model: DEEPSEEK_FLASH_MODEL, apiKey: undefined })
+    primary.provider === 'glm-coding'
+      ? resolveLlm({ ...opts, provider: 'deepseek', model: DEEPSEEK_FLASH_MODEL, apiKey: undefined })
+      : resolveLlm({ ...opts, provider: 'glm-coding', model: 'glm-5.3-flash', apiKey: undefined })
   const chain = [primary]
   if (secondary.apiKey && secondary.apiUrl !== primary.apiUrl) chain.push(secondary)
   return chain
